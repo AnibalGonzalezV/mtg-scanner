@@ -34,6 +34,9 @@ __pycache__/
 mobile-app/android/
 mobile-app/ios/
 mobile-app/.expo/
+mobile-app/modules/*/third_party/
+mobile-app/assets/models/
+mobile-app/assets/data/
 .gradle/
 .cxx/
 build/

@@ -1,0 +1,6 @@
+{
+  "name": "mtg-vision-native",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Local C++/JNI VisionCamera FrameProcessor plugin (OpenCV 4.11.0 static + LiteRT 1.4.0 + USearch v2.26.6)"
+}

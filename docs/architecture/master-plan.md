@@ -48,7 +48,7 @@ Todas las rutas pesadas de desarrollo y caché viven en `D:`:
 | Recurso | Ruta Obligatoria / Recomendada |
 | :--- | :--- |
 | Raíz del repositorio | `D:\dev\mtg-scanner` |
-| Android SDK / NDK / CMake | `ANDROID_HOME=D:\Android\Sdk` |
+| Android SDK / NDK / CMake | `ANDROID_HOME=D:\dev\android-sdk` (API 35, Build-Tools 35.0.0, NDK `27.3.13750724`, CMake `3.22.1`) |
 | Caché de Gradle | `GRADLE_USER_HOME=D:\dev\.gradle` |
 | Caché local de npm | `D:\dev\.npm-cache` (configurar localmente con `npm config set cache D:\dev\.npm-cache`, no hardcodear en `.npmrc` versionado) |
 | CMake staging dir (Fase 4) | `buildStagingDirectory=D:\.cxx` |

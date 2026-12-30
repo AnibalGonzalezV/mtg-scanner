@@ -32,7 +32,7 @@ mtg-scanner/
 Para proteger el espacio en `C:` y prevenir errores `MAX_PATH` con Gradle/CMake/NDK:
 
 - Proyecto: `D:\dev\mtg-scanner`
-- `ANDROID_HOME=D:\Android\Sdk`
+- `ANDROID_HOME=D:\dev\android-sdk`
 - `GRADLE_USER_HOME=D:\dev\.gradle`
 - Caché npm local: `D:\dev\.npm-cache` (`npm config set cache D:\dev\.npm-cache`)
 - CMake staging (Fase 4): `buildStagingDirectory=D:\.cxx`
