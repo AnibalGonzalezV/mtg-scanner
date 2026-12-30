@@ -1,0 +1,108 @@
+name: Weekly Catalog Delta Index
+
+on:
+  schedule:
+    - cron: '0 7 * * 1' # Every Monday at 07:00 UTC
+  workflow_dispatch:
+    inputs:
+      base_cutoff_date:
+        description: 'Override base_cutoff_date (YYYY-MM-DD)'
+        required: false
+        type: string
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  build-delta-index:
+    name: Build catalog_delta.usearch.gz (new cards post-cutoff)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GITHUB_REPOSITORY: ${{ github.repository }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install lightweight CPU inference dependencies
+        working-directory: ml-training
+        run: |
+          pip install --no-cache-dir \
+            "numpy>=1.26,<2.5" pillow opencv-python-headless pyyaml tqdm \
+            onnxruntime "usearch==2.26.6" torch torchvision
+
+      - name: Download release artifacts (data-latest + embedder model + base_indexed_ids.bin)
+        working-directory: ml-training
+        run: |
+          mkdir -p tmp/delta_in
+          gh release download data-latest \
+            --pattern 'id_registry.tsv.gz' \
+            --pattern 'manifest.json' \
+            --dir tmp/delta_in \
+            --clobber
+
+          # Optional base index metadata & embedder ONNX (published once Phase 3 Colab run completes)
+          if ! gh release download data-latest \
+            --pattern 'base_indexed_ids.bin' \
+            --pattern 'embedder_mobilenetv3.onnx' \
+            --dir tmp/delta_in \
+            --clobber; then
+            echo "SKIP_DELTA=true" >> "$GITHUB_ENV"
+            echo "base_indexed_ids.bin or embedder_mobilenetv3.onnx not yet published on data-latest; skipping cleanly."
+          fi
+
+      - name: Download latest Scryfall default_cards.jsonl.gz
+        if: env.SKIP_DELTA != 'true'
+        working-directory: ml-training
+        run: |
+          python -c "
+          import json, urllib.request
+          req = urllib.request.Request('https://api.scryfall.com/bulk-data/default-cards', headers={'User-Agent': 'MtgScannerDeltaCI/0.1'})
+          meta = json.loads(urllib.request.urlopen(req).read().decode('utf-8'))
+          urllib.request.urlretrieve(meta['jsonl_download_uri'], 'tmp/delta_in/scryfall_default_cards.jsonl.gz')
+          print('Downloaded Scryfall bulk:', meta['updated_at'])
+          "
+
+      - name: Build catalog_delta.usearch.gz and patch manifest.json
+        if: env.SKIP_DELTA != 'true'
+        working-directory: ml-training
+        run: |
+          CUTOFF="${{ inputs.base_cutoff_date }}"
+          if [ -z "$CUTOFF" ]; then
+            CUTOFF=$(python -c "import json; m=json.load(open('tmp/delta_in/manifest.json')); print((m.get('vector_index') or {}).get('base',{}).get('cutoff_date',''))")
+          fi
+          CUTOFF_ARG=""
+          if [ -n "$CUTOFF" ]; then
+            CUTOFF_ARG="--base-cutoff-date $CUTOFF"
+          fi
+          python -m embedder.build_delta_index \
+            --config configs/embedder_mobilenetv3.yaml \
+            --bulk tmp/delta_in/scryfall_default_cards.jsonl.gz \
+            --registry tmp/delta_in/id_registry.tsv.gz \
+            --base-ids tmp/delta_in/base_indexed_ids.bin \
+            $CUTOFF_ARG \
+            --onnx tmp/delta_in/embedder_mobilenetv3.onnx \
+            --out-dir tmp/delta_out \
+            --manifest tmp/delta_in/manifest.json \
+            --release-base-url "https://github.com/${{ github.repository }}"
+
+      - name: Upload catalog_delta.usearch.gz and updated manifest.json to data-latest
+        if: env.SKIP_DELTA != 'true'
+        working-directory: ml-training
+        run: |
+          if [ -f tmp/delta_out/catalog_delta.usearch.gz ]; then
+            gh release upload data-latest \
+              tmp/delta_out/catalog_delta.usearch.gz \
+              tmp/delta_in/manifest.json \
+              --clobber
+          else
+            echo "No new cards found this week; release unchanged."
+          fi

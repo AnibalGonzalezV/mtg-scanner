@@ -1,0 +1,72 @@
+# MobileNetV3-Large 0.75x Visual Embedder Configuration (Phase 3 — Apache 2.0 / BSD)
+
+model:
+  backbone: "mobilenet_v3_large"
+  width_mult: 0.75          # Compact mobile width (~2.6-3.2 MB INT8)
+  pretrained: false         # Set true in Kaggle/Colab when downloading torchvision BSD weights (width_mult=1.0) or custom timm
+  input_height: 224         # Matches MTG physical ratio 63/88 = 0.7159 (160/224 = 0.7143)
+  input_width: 160
+  embedding_dim: 128
+  dropout: 0.15
+  # Mean/std are embedded INSIDE the model graph so C++ passes raw RGB [0, 1] directly
+  imagenet_mean: [0.485, 0.456, 0.406]
+  imagenet_std: [0.229, 0.224, 0.225]
+
+loss:
+  # Sub-Center ArcFace + Multi-Similarity Loss
+  arcface_s: 32.0
+  arcface_m: 0.35
+  arcface_sub_centers: 3    # Absorbs heavy glare/plastic outliers per visual class
+  ms_weight: 0.35
+  ms_alpha: 2.0
+  ms_beta: 40.0
+  ms_base: 0.5
+
+augmentations:
+  # Simulates Phase 2 detector residual corner jitter BEFORE 160x224 perspective warp
+  corner_jitter_frac: [0.02, 0.04]
+  glare_prob: 0.75
+  shadow_prob: 0.50
+  blur_prob: 0.35
+  wb_shift_prob: 0.80
+  jpeg_prob: 0.70
+
+training:
+  epochs: 45
+  batch_size: 128           # Good negative density for Multi-Similarity + ArcFace
+  num_workers: 4
+  lr: 0.0015
+  min_lr: 0.00003
+  weight_decay: 0.0002
+  warmup_epochs: 2
+  amp: true
+  grad_clip_norm: 5.0
+  checkpoint_dir: "checkpoints/embedder_mobilenetv3_l075"
+
+usearch:
+  version: "2.26.6"
+  ndim: 128
+  metric: "cos"
+  dtype: "i8"
+  connectivity: 16
+  expansion_add: 128
+  expansion_search: 64
+  quant_scale: 127.0
+
+cache:
+  resize_width: 192
+  resize_height: 268
+  jpeg_quality: 90
+  shard_size: 10000
+  download_delay_ms: 55
+  workers: 6
+
+benchmark:
+  rotate_180_sim_threshold: 0.62
+  locked_sim_threshold: 0.75
+  targets:
+    min_top1_acc: 0.94
+    min_top3_acc: 0.98
+    max_search_ms: 2.0
+    max_embedder_mb: 4.0
+    max_base_index_gz_mb: 22.0

@@ -38,4 +38,20 @@ cd D:\dev\mtg-scanner\ml-training
   --debug-dir tmp\debug_samples
 ```
 
+## Fase 3 — Embedder Visual `MobileNetV3-Large 0.75x` + Índice `USearch`
+
+- **Contrato binario y cuantización:** ver [embedder-contract.md](../docs/architecture/embedder-contract.md)
+  - Entrada: `card_images` `[1, 3, 224, 160]` RGB `[0, 1]` (normalización ImageNet **embebida en el grafo**).
+  - Salida: `embedding` `[1, 128]` L2-normalizado; cuantización simétrica `int8` con escala fija `127.0` (`[-127, 127]`).
+  - `USearch==2.26.6`: `ndim=128`, `metric='cos'`, `dtype='i8'`, `connectivity=16`, claves `uint32 = (card_id << 1) | face_index`.
+  - Tamaño estimado `INT8`: **`~1.9–2.3 MB`** (`1.82M` params, `6.93 MB` FP32 ONNX).
+- **Módulos:**
+  - `embedder/card_cache.py`: descarga directa desde CDN `cards.scryfall.io` usando URLs de `default_cards.jsonl.gz` (excluye `art_series`/tokens por defecto), redimensionado `192×268` JPEG q90 en shards `.tar` reanudables (**~1.5–1.8 GB** para todo el catálogo).
+  - `embedder/model_mobilenetv3.py`, `metric_losses.py`, `augmentations.py`: `Sub-Center ArcFace + Multi-Similarity`, jitter de `2–4%` en las 4 esquinas antes del warp `160×224`, reflejos/sombras/blur/JPEG.
+  - `embedder/train_embedder.py`: clases agrupadas por `(art_group_id, frame_version, border_color, frame_effects_hash, face_index)` con reanudación automática desde `last.pt`.
+  - `embedder/export_embedder_int8.py`: `PyTorch → ONNX` opset 17 + `onnx2tf` → `INT8 .tflite`.
+  - `embedder/build_catalog_index.py` y `build_delta_index.py`: índice base + `base_indexed_ids.bin` + delta semanal (`.github/workflows/weekly-catalog-delta.yml`).
+  - `embedder/benchmark_real_photos.py`: cadena end-to-end `YOLOX-Quad ONNX → Warp 160×224 → MobileNetV3 ONNX → Dual USearch mmap (con fallback 180° si cos_sim < 0.62) → prices.sqlite`.
+- **Notebooks:** `notebooks/02_kaggle_train_embedder.ipynb` y `notebooks/03_colab_build_full_index.ipynb`.
+
 > Todos los datasets, imágenes descargadas, cachés, `.venv`, checkpoints y modelos exportados están excluidos en `.gitignore`.
