@@ -37,7 +37,7 @@ jobs:
         run: |
           pip install --no-cache-dir \
             "numpy>=1.26,<2.5" pillow opencv-python-headless pyyaml tqdm \
-            onnxruntime "usearch==2.26.6" torch torchvision
+            onnxruntime "usearch==2.26.6"
 
       - name: Download release artifacts (data-latest + embedder model + base_indexed_ids.bin)
         working-directory: ml-training
@@ -64,10 +64,14 @@ jobs:
         working-directory: ml-training
         run: |
           python -c "
-          import json, urllib.request
-          req = urllib.request.Request('https://api.scryfall.com/bulk-data/default-cards', headers={'User-Agent': 'MtgScannerDeltaCI/0.1'})
-          meta = json.loads(urllib.request.urlopen(req).read().decode('utf-8'))
-          urllib.request.urlretrieve(meta['jsonl_download_uri'], 'tmp/delta_in/scryfall_default_cards.jsonl.gz')
+          import json, shutil, urllib.request
+          headers = {'User-Agent': 'MtgScannerDeltaCI/0.1 (+https://github.com/${{ github.repository }})'}
+          req = urllib.request.Request('https://api.scryfall.com/bulk-data/default-cards', headers=headers)
+          with urllib.request.urlopen(req) as resp:
+              meta = json.loads(resp.read().decode('utf-8'))
+          dl_req = urllib.request.Request(meta['jsonl_download_uri'], headers=headers)
+          with urllib.request.urlopen(dl_req) as dl_resp, open('tmp/delta_in/scryfall_default_cards.jsonl.gz', 'wb') as out:
+              shutil.copyfileobj(dl_resp, out)
           print('Downloaded Scryfall bulk:', meta['updated_at'])
           "
 
