@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Switch, Text, useWindowDimensions, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Switch, Text, useWindowDimensions, View } from 'react-native';
 import BottomSheet from '@gorhom/bottom-sheet';
+import * as FileSystem from 'expo-file-system/legacy';
 import { useSharedValue } from 'react-native-reanimated';
 import {
   Camera,
@@ -53,12 +54,17 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
     { fps: 60 }
   ]);
 
+  const cameraRef = useRef<Camera | null>(null);
   const sheetRef = useRef<BottomSheet | null>(null);
   const overlayShared = useSharedValue<TrackOverlayItem[]>([]);
   const overridesRef = useRef<Map<number, CardSlotOverride>>(new Map());
   const latestRecordsRef = useRef<Map<number, CardPriceRecord>>(new Map());
+  const frozenRef = useRef(false);
+  const freezingRef = useRef(false);
+  const frozenUriRef = useRef<string | null>(null);
 
   const [frozen, setFrozen] = useState(false);
+  const [frozenUri, setFrozenUri] = useState<string | null>(null);
   const [ocrEnabled, setOcrEnabled] = useState(false);
   const [legalVisible, setLegalVisible] = useState(false);
   const [totalCents, setTotalCents] = useState(0);
@@ -86,6 +92,28 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
   const l1Timestamps = useRef<number[]>([]);
   const latestMetrics = useRef({ lane1Ms: 0, lane2Ms: 0, ramRssMb: 0, queueDepth: 0, tracks: 0 });
   const lastSummaryUpdateRef = useRef(0);
+  const lastTotalRef = useRef(-1);
+  const lastCountRef = useRef(-1);
+
+  useEffect(() => {
+    latestRecordsRef.current.clear();
+  }, [sqliteCards]);
+
+  useEffect(() => {
+    frozenRef.current = frozen;
+  }, [frozen]);
+
+  useEffect(() => {
+    frozenUriRef.current = frozenUri;
+  }, [frozenUri]);
+
+  useEffect(() => {
+    return () => {
+      if (frozenUriRef.current) {
+        FileSystem.deleteAsync(frozenUriRef.current, { idempotent: true }).catch(() => {});
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (!hasPermission) {
@@ -164,6 +192,7 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
   }, [overlayShared]);
 
   const handleFrameResult = useCallback(async (res: FrameScanResult) => {
+    if (frozenRef.current) return;
     latestMetrics.current = {
       lane1Ms: res.lane1Ms,
       lane2Ms: res.lane2Ms,
@@ -174,15 +203,17 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
     if (res.skipped) return;
     l1Timestamps.current.push(Date.now());
 
-    const idsToFetch = Array.from(
+    const missingIds = Array.from(
       new Set(
         res.tracks
           .map((t) => overridesRef.current.get(t.trackId)?.cardId ?? t.cardId)
-          .filter((id) => id > 0)
+          .filter((id) => id > 0 && !latestRecordsRef.current.has(id))
       )
     );
-    const rows = idsToFetch.length > 0 ? await priceDb.getCardsBatch(idsToFetch) : [];
-    for (const r of rows) latestRecordsRef.current.set(r.id, r);
+    if (missingIds.length > 0) {
+      const rows = await priceDb.getCardsBatch(missingIds);
+      for (const r of rows) latestRecordsRef.current.set(r.id, r);
+    }
 
     let pageTotal = 0;
     const items: TrackOverlayItem[] = res.tracks.map((t) => {
@@ -226,8 +257,14 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
     const now = Date.now();
     if (now - lastSummaryUpdateRef.current >= 250) {
       lastSummaryUpdateRef.current = now;
-      setTotalCents(pageTotal);
-      setDetectedCount(items.length);
+      if (pageTotal !== lastTotalRef.current) {
+        lastTotalRef.current = pageTotal;
+        setTotalCents(pageTotal);
+      }
+      if (items.length !== lastCountRef.current) {
+        lastCountRef.current = items.length;
+        setDetectedCount(items.length);
+      }
     }
   }, [overlayShared]);
 
@@ -245,14 +282,28 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
   );
 
   const handleSelectTrack = useCallback(async (item: TrackOverlayItem) => {
-    if (item.cardId <= 0) return;
-    const rec = await priceDb.getCardById(item.cardId);
+    let rec: CardPriceRecord | null = null;
+    if (item.cardId > 0) {
+      rec = await priceDb.getCardById(item.cardId);
+    } else if (__DEV__) {
+      rec = await priceDb.findSampleReprintCard();
+    }
     if (!rec) return;
     latestRecordsRef.current.set(rec.id, rec);
     const ov = overridesRef.current.get(item.trackId);
     setInspectedTrackId(item.trackId);
     setInspectedCard(rec);
     setInspectedFinish(ov?.finish ?? rec.defaultFinish);
+    sheetRef.current?.snapToIndex(0);
+  }, []);
+
+  const handleOpenDemoInspector = useCallback(async () => {
+    const rec = await priceDb.findSampleReprintCard();
+    if (!rec) return;
+    latestRecordsRef.current.set(rec.id, rec);
+    setInspectedTrackId(-1);
+    setInspectedCard(rec);
+    setInspectedFinish(rec.defaultFinish);
     sheetRef.current?.snapToIndex(0);
   }, []);
 
@@ -272,15 +323,52 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
     recomputeTotalsAndOverlay(overlayShared.value);
   }, [inspectedTrackId, overlayShared, recomputeTotalsAndOverlay]);
 
-  const toggleFreeze = () => {
-    setFrozen((prev) => {
-      if (prev) {
-        overridesRef.current.clear();
-        resetNativeTracker();
+  const handleCloseSheet = useCallback(() => {
+    setInspectedTrackId(null);
+    setInspectedCard(null);
+  }, []);
+
+  const handleToggleOcr = useCallback((next: boolean) => {
+    setOcrEnabled(next);
+  }, []);
+
+  const handleOpenLegal = useCallback(() => {
+    setLegalVisible(true);
+  }, []);
+
+  const handleCloseLegal = useCallback(() => {
+    setLegalVisible(false);
+  }, []);
+
+  const toggleFreeze = useCallback(async () => {
+    if (freezingRef.current) return;
+    if (!frozenRef.current) {
+      freezingRef.current = true;
+      let snapUri: string | null = null;
+      try {
+        const snap = await cameraRef.current?.takeSnapshot({ quality: 85 });
+        if (snap?.path) {
+          snapUri = snap.path.startsWith('file://') ? snap.path : `file://${snap.path}`;
+        }
+      } catch (err) {
+        console.warn('Snapshot failed:', (err as Error).message);
       }
-      return !prev;
-    });
-  };
+      frozenRef.current = true;
+      setFrozenUri(snapUri);
+      setFrozen(true);
+      freezingRef.current = false;
+    } else {
+      const prevUri = frozenUriRef.current;
+      frozenRef.current = false;
+      setFrozen(false);
+      setFrozenUri(null);
+      overridesRef.current.clear();
+      resetNativeTracker();
+      if (prevUri) {
+        FileSystem.deleteAsync(prevUri, { idempotent: true }).catch(() => {});
+      }
+    }
+  }, []);
 
   if (!hasPermission) {
     return (
@@ -304,6 +392,7 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
   return (
     <View style={styles.root}>
       <Camera
+        ref={cameraRef}
         style={StyleSheet.absoluteFill}
         device={device}
         format={format}
@@ -311,6 +400,16 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
         pixelFormat="yuv"
         frameProcessor={frozen ? undefined : frameProcessor}
       />
+
+      {frozen && frozenUri ? (
+        <View style={StyleSheet.absoluteFill} pointerEvents="none">
+          <Image
+            source={{ uri: frozenUri }}
+            style={StyleSheet.absoluteFill}
+            resizeMode="cover"
+          />
+        </View>
+      ) : null}
 
       <ArOverlayCanvas
         width={width}
@@ -322,28 +421,37 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
       <TelemetryHud stats={hud} />
 
       {/* Top-right compact controls: OCR switch + About/Licenses */}
-      <View style={styles.topRight}>
+      <View style={styles.topRight} pointerEvents="box-none">
         <View style={styles.ocrPill}>
           <Text style={styles.ocrLabel}>OCR</Text>
           <Switch
             value={ocrEnabled}
-            onValueChange={setOcrEnabled}
+            onValueChange={handleToggleOcr}
             thumbColor={ocrEnabled ? '#2DD4BF' : '#94A3B8'}
             trackColor={{ false: '#334155', true: '#115E59' }}
           />
         </View>
-        <Pressable style={styles.infoBtn} onPress={() => setLegalVisible(true)}>
+        <Pressable style={styles.infoBtn} hitSlop={8} onPress={handleOpenLegal}>
           <Text style={styles.infoText}>Acerca de</Text>
         </Pressable>
+        {__DEV__ && (
+          <Pressable style={styles.demoBtn} hitSlop={8} onPress={handleOpenDemoInspector}>
+            <Text style={styles.demoText}>Demo</Text>
+          </Pressable>
+        )}
       </View>
 
-      <View style={styles.bottomBar}>
-        <View style={styles.totalBlock}>
+      <View style={styles.bottomBar} pointerEvents="box-none">
+        <View style={styles.totalBlock} pointerEvents="none">
           <Text style={styles.totalLabel}>Total detectado ({detectedCount})</Text>
           <Text style={styles.totalValue}>{formatCentsUsd(totalCents)} USD</Text>
           <Text style={styles.statusSub}>{updateStatus ?? bootStatus}</Text>
         </View>
-        <Pressable style={[styles.freezeBtn, frozen && styles.freezeBtnActive]} onPress={toggleFreeze}>
+        <Pressable
+          style={[styles.freezeBtn, frozen && styles.freezeBtnActive]}
+          hitSlop={8}
+          onPress={toggleFreeze}
+        >
           <Text style={styles.btnText}>{frozen ? 'Reanudar' : 'Congelar'}</Text>
         </Pressable>
       </View>
@@ -356,10 +464,10 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
         ocrEnabled={ocrEnabled}
         onChangeFinish={handleChangeFinish}
         onSelectReprint={handleSelectReprint}
-        onClose={() => setInspectedTrackId(null)}
+        onClose={handleCloseSheet}
       />
 
-      <LegalModal visible={legalVisible} onClose={() => setLegalVisible(false)} />
+      <LegalModal visible={legalVisible} onClose={handleCloseLegal} />
     </View>
   );
 };
@@ -370,16 +478,20 @@ const styles = StyleSheet.create({
   msg: { color: '#E2E8F0', fontSize: 16, textAlign: 'center', marginBottom: 16 },
   btn: { backgroundColor: '#2563EB', paddingHorizontal: 20, paddingVertical: 12, borderRadius: 10 },
   btnText: { color: '#FFFFFF', fontWeight: '700', fontSize: 14 },
-  topRight: { position: 'absolute', top: 44, right: 12, alignItems: 'flex-end', gap: 6 },
+  topRight: { position: 'absolute', top: 44, right: 12, alignItems: 'flex-end', gap: 6, zIndex: 25, elevation: 25 },
   ocrPill: { flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(10,14,22,0.80)', borderRadius: 20, paddingLeft: 10, paddingRight: 4, paddingVertical: 2, borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)' },
   ocrLabel: { color: '#E2E8F0', fontSize: 10, fontWeight: '700', marginRight: 4 },
   infoBtn: { backgroundColor: 'rgba(10,14,22,0.80)', borderRadius: 14, paddingHorizontal: 10, paddingVertical: 5, borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)' },
   infoText: { color: '#CBD5E1', fontSize: 10, fontWeight: '600' },
+  demoBtn: { backgroundColor: 'rgba(30,58,138,0.88)', borderRadius: 14, paddingHorizontal: 10, paddingVertical: 5, borderWidth: 1, borderColor: 'rgba(147,197,253,0.45)' },
+  demoText: { color: '#DBEAFE', fontSize: 10, fontWeight: '700' },
   bottomBar: {
     position: 'absolute',
     left: 14,
     right: 14,
     bottom: 28,
+    zIndex: 25,
+    elevation: 25,
     backgroundColor: 'rgba(10, 14, 22, 0.88)',
     borderRadius: 14,
     borderWidth: 1,

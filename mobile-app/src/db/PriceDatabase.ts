@@ -174,6 +174,32 @@ export class PriceDatabase {
     return first ? mapRow(first as Record<string, unknown>) : null;
   }
 
+  /** Finds a real card with multiple same-art reprints (Sol Ring / Lightning Bolt / Command Tower) for dev inspector testing. */
+  async findSampleReprintCard(): Promise<CardPriceRecord | null> {
+    if (!this.db) return null;
+    for (const name of ['Sol Ring', 'Lightning Bolt', 'Command Tower']) {
+      const res = await this.db.execute(
+        `${CARD_SELECT_SQL}
+         WHERE c.name = ?
+           AND c.price_normal_cents IS NOT NULL
+           AND c.price_foil_cents IS NOT NULL
+           AND (SELECT COUNT(*) FROM cards c2 WHERE c2.art_group_id = c.art_group_id) > 1
+         LIMIT 1;`,
+        [name]
+      );
+      const row = res.rows?.[0];
+      if (row) return mapRow(row as Record<string, unknown>);
+    }
+    const fallback = await this.db.execute(
+      `${CARD_SELECT_SQL}
+       WHERE c.price_normal_cents IS NOT NULL
+         AND (SELECT COUNT(*) FROM cards c2 WHERE c2.art_group_id = c.art_group_id) > 1
+       LIMIT 1;`
+    );
+    const row = fallback.rows?.[0];
+    return row ? mapRow(row as Record<string, unknown>) : null;
+  }
+
   /** Validates a staging sqlite file in a temporary read-only connection before atomic pointer swap. */
   static async verifyCandidateDatabase(
     name: string,

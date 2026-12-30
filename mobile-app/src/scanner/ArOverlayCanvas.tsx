@@ -1,5 +1,5 @@
-import React, { useMemo } from 'react';
-import { Pressable, StyleSheet, type GestureResponderEvent } from 'react-native';
+import React, { memo, useCallback, useMemo } from 'react';
+import { Pressable, StyleSheet, View, type GestureResponderEvent } from 'react-native';
 import {
   Canvas,
   Picture,
@@ -35,7 +35,7 @@ function pointInPolygon(px: number, py: number, pts: number[]): boolean {
  * Single-node GPU AR overlay using Skia `createPicture` + 1 derived value.
  * Eliminates the 112 reactive `useDerivedValue` nodes that spiked UI thread & RSS.
  */
-export const ArOverlayCanvas: React.FC<ArOverlayCanvasProps> = ({
+const ArOverlayCanvasComponent: React.FC<ArOverlayCanvasProps> = ({
   width,
   height,
   itemsShared,
@@ -103,7 +103,7 @@ export const ArOverlayCanvas: React.FC<ArOverlayCanvasProps> = ({
     });
   }, [itemsShared, width, height, font]);
 
-  const handleTap = (e: GestureResponderEvent) => {
+  const handleTap = useCallback((e: GestureResponderEvent) => {
     const { locationX, locationY } = e.nativeEvent;
     const list = itemsShared.value;
     for (let i = list.length - 1; i >= 0; i--) {
@@ -129,14 +129,20 @@ export const ArOverlayCanvas: React.FC<ArOverlayCanvasProps> = ({
         return;
       }
     }
-  };
+  }, [itemsShared, width, height, onSelectTrack]);
 
   return (
-    <>
+    <View style={[StyleSheet.absoluteFill, styles.overlayRoot]} pointerEvents="box-none">
       <Canvas style={StyleSheet.absoluteFill} pointerEvents="none">
         <Picture picture={picture} />
       </Canvas>
       <Pressable style={StyleSheet.absoluteFill} onPress={handleTap} />
-    </>
+    </View>
   );
 };
+
+const styles = StyleSheet.create({
+  overlayRoot: { zIndex: 1 }
+});
+
+export const ArOverlayCanvas = memo(ArOverlayCanvasComponent);

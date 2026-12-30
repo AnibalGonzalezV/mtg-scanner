@@ -1,6 +1,10 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import BottomSheet, { BottomSheetBackdrop, BottomSheetView } from '@gorhom/bottom-sheet';
+import React, { memo, useCallback, useEffect, useMemo, useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import BottomSheet, {
+  BottomSheetBackdrop,
+  BottomSheetScrollView,
+  type BottomSheetBackdropProps
+} from '@gorhom/bottom-sheet';
 import { priceDb } from '../db/PriceDatabase';
 import {
   formatCentsUsd,
@@ -28,7 +32,7 @@ const FINISH_LABELS: Record<FinishChoice, string> = {
   etched: 'Etched'
 };
 
-export const CardInspectorSheet: React.FC<CardInspectorSheetProps> = ({
+const CardInspectorSheetComponent: React.FC<CardInspectorSheetProps> = ({
   sheetRef,
   trackId,
   card,
@@ -38,9 +42,21 @@ export const CardInspectorSheet: React.FC<CardInspectorSheetProps> = ({
   onSelectReprint,
   onClose
 }) => {
-  const snapPoints = useMemo(() => ['48%', '82%'], []);
+  const snapPoints = useMemo(() => ['55%', '90%'], []);
   const [reprints, setReprints] = useState<CardPriceRecord[]>([]);
   const [ocrStatus, setOcrStatus] = useState<string | null>(null);
+
+  const renderBackdrop = useCallback(
+    (props: BottomSheetBackdropProps) => (
+      <BottomSheetBackdrop
+        {...props}
+        disappearsOnIndex={-1}
+        appearsOnIndex={0}
+        opacity={0.45}
+      />
+    ),
+    []
+  );
 
   useEffect(() => {
     let active = true;
@@ -62,7 +78,10 @@ export const CardInspectorSheet: React.FC<CardInspectorSheetProps> = ({
   }, [card?.id, card?.artGroupId, card?.sameArtCount]);
 
   const handleRunOcr = async () => {
-    if (!trackId || !card) return;
+    if (!trackId || trackId <= 0 || !card) {
+      setOcrStatus('OCR requiere un track de cámara activo.');
+      return;
+    }
     setOcrStatus('Leyendo esquina inferior izquierda (ML Kit)...');
     try {
       const res = await recognizeCornerOcrNative(trackId);
@@ -92,17 +111,22 @@ export const CardInspectorSheet: React.FC<CardInspectorSheetProps> = ({
       ref={sheetRef}
       index={-1}
       snapPoints={snapPoints}
+      enableDynamicSizing={false}
       enablePanDownToClose
       onClose={onClose}
+      containerStyle={styles.sheetContainer}
       backgroundStyle={styles.sheetBg}
       handleIndicatorStyle={styles.handle}
-      backdropComponent={(props) => (
-        <BottomSheetBackdrop {...props} disappearsOnIndex={-1} appearsOnIndex={0} opacity={0.45} />
-      )}
+      backdropComponent={card ? renderBackdrop : undefined}
     >
-      <BottomSheetView style={styles.content}>
+      <BottomSheetScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator
+        keyboardShouldPersistTaps="handled"
+      >
         {card ? (
-          <ScrollView showsVerticalScrollIndicator={false}>
+          <>
             <View style={styles.headerRow}>
               <View style={styles.titleBlock}>
                 <Text style={styles.cardName}>{card.name}</Text>
@@ -195,21 +219,23 @@ export const CardInspectorSheet: React.FC<CardInspectorSheetProps> = ({
 
             {/* Artist attribution (WotC Fan Content Policy) */}
             <Text style={styles.artistFooter}>Ilustración: {card.artist} · Precios USD ref. Card Kingdom</Text>
-          </ScrollView>
+          </>
         ) : (
           <View style={styles.emptyBox}>
             <Text style={styles.setLine}>Toca una carta detectada para inspeccionarla.</Text>
           </View>
         )}
-      </BottomSheetView>
+      </BottomSheetScrollView>
     </BottomSheet>
   );
 };
 
 const styles = StyleSheet.create({
+  sheetContainer: { zIndex: 40, elevation: 40 },
   sheetBg: { backgroundColor: '#111827' },
   handle: { backgroundColor: '#4B5563' },
-  content: { flex: 1, paddingHorizontal: 16, paddingBottom: 24 },
+  scroll: { flex: 1 },
+  scrollContent: { paddingHorizontal: 16, paddingBottom: 72, paddingTop: 4 },
   headerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 12 },
   titleBlock: { flex: 1, paddingRight: 12 },
   cardName: { color: '#F9FAFB', fontSize: 19, fontWeight: '800' },
@@ -244,3 +270,5 @@ const styles = StyleSheet.create({
   artistFooter: { color: '#6B7280', fontSize: 11, marginTop: 14, textAlign: 'center' },
   emptyBox: { paddingVertical: 24, alignItems: 'center' }
 });
+
+export const CardInspectorSheet = memo(CardInspectorSheetComponent);
