@@ -52,5 +52,6 @@ android {
 dependencies {
     implementation "com.facebook.react:react-android"
     implementation "androidx.camera:camera-core:1.5.0-alpha03"
+    implementation "com.google.mlkit:text-recognition:16.0.1"
     implementation project(':react-native-vision-camera')
 }

@@ -69,6 +69,10 @@ public:
     );
 
     void resetTracker();
+    bool reloadDeltaIndex(const std::string& deltaIndexPath);
+    void setOcrEnabled(bool enabled);
+    /** Returns RGBA uint8 buffer of bottom-left corner [0..45%, 86..100%] for ML Kit OCR. */
+    bool getCornerCropForOcr(uint32_t trackId, std::vector<uint8_t>& outRgba, int& outW, int& outH) const;
     TelemetrySnapshot getTelemetry() const;
 
 private:
@@ -79,6 +83,12 @@ private:
         int roiW = 0;
         int roiH = 0;
         int64_t enqueuedMs = 0;
+    };
+
+    struct CornerCrop {
+        std::vector<uint8_t> rgba;
+        int w = 0;
+        int h = 0;
     };
 
     struct TrackIdResult {
@@ -113,13 +123,15 @@ private:
     // Lane 2 worker thread & bounded queue (max 12 ROI jobs)
     std::thread worker_;
     std::atomic<bool> stopWorker_{false};
+    std::atomic<bool> ocrEnabled_{false};
     std::mutex jobMutex_;
     std::condition_variable jobCv_;
     std::deque<Lane2Job> jobQueue_;
 
     // Results map written by Lane 2, read by Lane 1
-    std::mutex resultMutex_;
+    mutable std::mutex resultMutex_;
     std::unordered_map<uint32_t, TrackIdResult> resultMap_;
+    std::unordered_map<uint32_t, CornerCrop> ocrCrops_;
 
     // Telemetry atomics
     std::atomic<float> lastLane1Ms_{0.0f};

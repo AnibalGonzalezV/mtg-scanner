@@ -8,9 +8,11 @@
     "prebuild": "expo prebuild --platform android",
     "android": "expo run:android --device",
     "typecheck": "tsc --noEmit",
+    "test:updater": "node --test tests/atomic-updater.test.mjs",
     "ios": "expo run:ios"
   },
   "dependencies": {
+    "@gorhom/bottom-sheet": "^5.2.14",
     "@op-engineering/op-sqlite": "15.1.14",
     "@shopify/react-native-skia": "2.2.12",
     "expo": "54.0.38",

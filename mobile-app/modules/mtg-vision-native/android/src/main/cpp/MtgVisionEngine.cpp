@@ -147,7 +147,8 @@ bool MtgVisionEngine::initialize(
     const std::string& baseIndexPath,
     const std::string& deltaIndexPath
 ) {
-    bool detOk = !detectorPath.empty() && detector_->loadModel(detectorPath, 4);
+    // Use 2 threads for Lane 1 detector so Cortex-A73 cores remain available for Skia UI & camera preview
+    bool detOk = !detectorPath.empty() && detector_->loadModel(detectorPath, 2);
     bool embOk = !embedderPath.empty() && embedder_->loadModel(embedderPath, 2);
     detUseInt8Lut_ = detOk && detector_->buildInputInt8Lut(detLut_);
     embUseInt8Lut_ = embOk && embedder_->buildInputInt8Lut(embLut_);
@@ -156,15 +157,44 @@ bool MtgVisionEngine::initialize(
     if (!deltaIndexPath.empty()) {
         vectorStore_->loadDelta(deltaIndexPath);
     }
-    LOGI("Engine init: det=%d(i8lut=%d) emb=%d(i8lut=%d) baseIdx=%d totalVecs=%zu",
+    LOGI("Engine init: det=%d(i8lut=%d,t=2) emb=%d(i8lut=%d,t=2) baseIdx=%d totalVecs=%zu",
          detOk, detUseInt8Lut_, embOk, embUseInt8Lut_, baseOk, vectorStore_->totalVectors());
     return detOk || embOk || baseOk;
+}
+
+bool MtgVisionEngine::reloadDeltaIndex(const std::string& deltaIndexPath) {
+    if (deltaIndexPath.empty()) return false;
+    return vectorStore_->loadDelta(deltaIndexPath);
+}
+
+void MtgVisionEngine::setOcrEnabled(bool enabled) {
+    ocrEnabled_.store(enabled);
+    if (!enabled) {
+        std::lock_guard<std::mutex> lock(resultMutex_);
+        ocrCrops_.clear();
+    }
+}
+
+bool MtgVisionEngine::getCornerCropForOcr(
+    uint32_t trackId,
+    std::vector<uint8_t>& outRgba,
+    int& outW,
+    int& outH
+) const {
+    std::lock_guard<std::mutex> lock(resultMutex_);
+    auto it = ocrCrops_.find(trackId);
+    if (it == ocrCrops_.end() || it->second.rgba.empty()) return false;
+    outRgba = it->second.rgba;
+    outW = it->second.w;
+    outH = it->second.h;
+    return true;
 }
 
 void MtgVisionEngine::resetTracker() {
     tracker_.reset();
     std::lock_guard<std::mutex> lock(resultMutex_);
     resultMap_.clear();
+    ocrCrops_.clear();
 }
 
 void MtgVisionEngine::workerLoop() {
@@ -249,6 +279,29 @@ void MtgVisionEngine::workerLoop() {
             {
                 std::lock_guard<std::mutex> lock(resultMutex_);
                 resultMap_[job.trackId] = res;
+
+                // Optional bottom-left corner crop [0..45% W, 86..100% H] ONLY when OCR toggle is ON
+                if (ocrEnabled_.load() && job.roiW >= 32 && job.roiH >= 32) {
+                    const int cw = std::max(16, static_cast<int>(job.roiW * 0.45f));
+                    const int y0 = std::max(0, static_cast<int>(job.roiH * 0.86f));
+                    const int ch = std::max(12, job.roiH - y0);
+                    CornerCrop crop;
+                    crop.w = cw;
+                    crop.h = ch;
+                    crop.rgba.resize(static_cast<size_t>(cw) * ch * 4);
+                    for (int y = 0; y < ch; ++y) {
+                        const uint8_t* srcRow = job.roiRgb.data() + static_cast<size_t>(y0 + y) * job.roiW * 3;
+                        uint8_t* dstRow = crop.rgba.data() + static_cast<size_t>(y) * cw * 4;
+                        for (int x = 0; x < cw; ++x) {
+                            dstRow[x * 4] = srcRow[x * 3];
+                            dstRow[x * 4 + 1] = srcRow[x * 3 + 1];
+                            dstRow[x * 4 + 2] = srcRow[x * 3 + 2];
+                            dstRow[x * 4 + 3] = 255;
+                        }
+                    }
+                    if (ocrCrops_.size() >= 20) ocrCrops_.clear();
+                    ocrCrops_[job.trackId] = std::move(crop);
+                }
             }
             cardsIdentified_.fetch_add(1);
         }

@@ -1,4 +1,5 @@
 export type TrackStatus = 0 | 1 | 2; // 0=SCANNING, 1=LOW_CONFIDENCE, 2=LOCKED
+export type FinishChoice = 'normal' | 'foil' | 'etched';
 
 export interface RawTrack {
   trackId: number;
@@ -24,14 +25,20 @@ export interface CardPriceRecord {
   name: string;
   setCode: string;
   setName: string;
+  collectorNumber: string;
   artist: string;
   artGroupId: number;
-  defaultFinish: 'normal' | 'foil' | 'etched';
+  isBorderless: boolean;
+  isRetro: boolean;
+  isShowcase: boolean;
+  defaultFinish: FinishChoice;
   priceNormalCents: number | null;
   priceFoilCents: number | null;
   priceEtchedCents: number | null;
   buylistNormalCents: number | null;
   buylistFoilCents: number | null;
+  buylistEtchedCents: number | null;
+  sameArtCount: number;
 }
 
 export interface TrackOverlayItem {
@@ -42,6 +49,13 @@ export interface TrackOverlayItem {
   label: string;
   tierColor: string;
   priceCents: number | null;
+  hasSameArtReprints: boolean;
+  selectedFinish: FinishChoice;
+}
+
+export interface CardSlotOverride {
+  cardId: number;
+  finish: FinishChoice;
 }
 
 export interface NativeTelemetry {
@@ -56,8 +70,30 @@ export interface NativeTelemetry {
   cardsIdentified: number;
 }
 
-export function getEffectivePriceCents(card: CardPriceRecord): number | null {
-  if (card.defaultFinish === 'foil') return card.priceFoilCents ?? card.priceNormalCents;
+export interface CornerOcrResult {
+  rawText: string;
+  setCode: string;
+  collectorNumber: string;
+}
+
+export function getFinishPriceCents(card: CardPriceRecord, finish: FinishChoice): number | null {
+  if (finish === 'foil') return card.priceFoilCents;
+  if (finish === 'etched') return card.priceEtchedCents;
+  return card.priceNormalCents;
+}
+
+export function getFinishBuylistCents(card: CardPriceRecord, finish: FinishChoice): number | null {
+  if (finish === 'foil') return card.buylistFoilCents;
+  if (finish === 'etched') return card.buylistEtchedCents;
+  return card.buylistNormalCents;
+}
+
+export function getEffectivePriceCents(card: CardPriceRecord, finish?: FinishChoice): number | null {
+  if (finish) {
+    const specific = getFinishPriceCents(card, finish);
+    if (specific !== null) return specific;
+  }
+  if (card.defaultFinish === 'foil') return card.priceFoilCents ?? card.priceNormalCents ?? card.priceEtchedCents;
   if (card.defaultFinish === 'etched') return card.priceEtchedCents ?? card.priceFoilCents ?? card.priceNormalCents;
   return card.priceNormalCents ?? card.priceFoilCents ?? card.priceEtchedCents;
 }

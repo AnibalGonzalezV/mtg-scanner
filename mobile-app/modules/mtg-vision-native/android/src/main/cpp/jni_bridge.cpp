@@ -55,6 +55,51 @@ Java_com_mtgscanner_vision_MtgVisionNativeBridge_nativeResetTracker(
     getEngine().resetTracker();
 }
 
+JNIEXPORT jboolean JNICALL
+Java_com_mtgscanner_vision_MtgVisionNativeBridge_nativeReloadDeltaIndex(
+    JNIEnv* env,
+    jobject /*thiz*/,
+    jstring deltaIndexPath
+) {
+    return getEngine().reloadDeltaIndex(jstringToStd(env, deltaIndexPath)) ? JNI_TRUE : JNI_FALSE;
+}
+
+JNIEXPORT void JNICALL
+Java_com_mtgscanner_vision_MtgVisionNativeBridge_nativeSetOcrEnabled(
+    JNIEnv* /*env*/,
+    jobject /*thiz*/,
+    jboolean enabled
+) {
+    getEngine().setOcrEnabled(enabled == JNI_TRUE);
+}
+
+JNIEXPORT jintArray JNICALL
+Java_com_mtgscanner_vision_MtgVisionNativeBridge_nativeGetCornerCropForOcr(
+    JNIEnv* env,
+    jobject /*thiz*/,
+    jint trackId
+) {
+    std::vector<uint8_t> rgba;
+    int w = 0, h = 0;
+    if (!getEngine().getCornerCropForOcr(static_cast<uint32_t>(trackId), rgba, w, h)) {
+        return nullptr;
+    }
+    const size_t pxCount = static_cast<size_t>(w) * static_cast<size_t>(h);
+    std::vector<jint> packed(2 + pxCount);
+    packed[0] = w;
+    packed[1] = h;
+    for (size_t i = 0; i < pxCount; ++i) {
+        uint8_t r = rgba[i * 4];
+        uint8_t g = rgba[i * 4 + 1];
+        uint8_t b = rgba[i * 4 + 2];
+        uint8_t a = rgba[i * 4 + 3];
+        packed[2 + i] = static_cast<jint>((a << 24) | (r << 16) | (g << 8) | b);
+    }
+    jintArray out = env->NewIntArray(static_cast<jsize>(packed.size()));
+    env->SetIntArrayRegion(out, 0, static_cast<jsize>(packed.size()), packed.data());
+    return out;
+}
+
 /**
  * Returns compact float array packing telemetry + N tracks (ZERO full-frame copies to JS!):
  *   Header [5]: lane1Ms, lane2Ms, ramRssMb, queueDepth, skippedFlag

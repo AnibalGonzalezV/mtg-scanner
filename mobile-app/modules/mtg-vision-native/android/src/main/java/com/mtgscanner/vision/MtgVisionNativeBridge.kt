@@ -17,6 +17,12 @@ object MtgVisionNativeBridge {
 
     external fun nativeResetTracker()
 
+    external fun nativeReloadDeltaIndex(deltaIndexPath: String): Boolean
+
+    external fun nativeSetOcrEnabled(enabled: Boolean)
+
+    external fun nativeGetCornerCropForOcr(trackId: Int): IntArray?
+
     external fun nativeProcessYuv(
         yBuffer: ByteBuffer, yRowStride: Int,
         uBuffer: ByteBuffer, uRowStride: Int, uPixelStride: Int,

@@ -19,25 +19,24 @@ export interface HudStats {
 export const TelemetryHud: React.FC<{ stats: HudStats }> = ({ stats }) => {
   return (
     <View style={styles.container} pointerEvents="none">
-      <Text style={styles.title}>DEV TELEMETRY · PHASE 4 (OPT -O3 LUT/ROI)</Text>
+      <Text style={styles.title}>DEV TELEMETRY · PHASE 5</Text>
       <Text style={styles.line}>
-        UI FPS: <Text style={styles.ok}>{stats.uiFps.toFixed(0)}</Text>
-        {'  '}L1 FPS: <Text style={styles.val}>{stats.l1Fps.toFixed(0)}</Text>
-        {'  '}RSS: <Text style={styles.val}>{stats.ramRssMb.toFixed(0)} MB</Text>
+        UI: <Text style={styles.ok}>{stats.uiFps.toFixed(0)} FPS</Text>
+        {'  '}L1: <Text style={styles.val}>{stats.l1Fps.toFixed(0)} FPS</Text>
+        {'  '}RSS: <Text style={styles.val}>{stats.ramRssMb.toFixed(0)}M</Text>
       </Text>
       <Text style={styles.line}>
-        L1 (det+trk): <Text style={styles.val}>{stats.lane1Ms.toFixed(1)} ms</Text>
-        {'  '}L2 (roi+emb+ann): <Text style={styles.val}>{stats.lane2Ms.toFixed(1)} ms</Text>
+        L1: <Text style={styles.val}>{stats.lane1Ms.toFixed(1)}ms</Text>
+        {'  '}L2: <Text style={styles.val}>{stats.lane2Ms.toFixed(1)}ms</Text>
         {'  '}Q: <Text style={styles.val}>{stats.queueDepth}</Text>
       </Text>
       <Text style={styles.line}>
-        Det: <Text style={stats.detectorLoaded ? styles.ok : styles.warn}>{stats.detectorLoaded ? 'OK' : 'OFF'}</Text>
-        {'  '}Emb: <Text style={stats.embedderLoaded ? styles.ok : styles.warn}>{stats.embedderLoaded ? 'OK' : 'OFF'}</Text>
-        {'  '}Vecs: <Text style={styles.val}>{stats.indexVectors}</Text>
-        {'  '}Trk: <Text style={styles.val}>{stats.activeTracks}/16</Text>
+        Det:<Text style={stats.detectorLoaded ? styles.ok : styles.warn}>{stats.detectorLoaded ? 'OK' : 'OFF'}</Text>
+        {' '}Emb:<Text style={stats.embedderLoaded ? styles.ok : styles.warn}>{stats.embedderLoaded ? 'OK' : 'OFF'}</Text>
+        {' '}V:{stats.indexVectors} T:{stats.activeTracks}/16
       </Text>
       <Text style={styles.line}>
-        SQLite: <Text style={styles.val}>{stats.sqliteCards}</Text> cards ({stats.sqliteBatchMs.toFixed(2)} ms/9)
+        DB: <Text style={styles.val}>{stats.sqliteCards}</Text> ({stats.sqliteBatchMs.toFixed(1)}ms/9)
       </Text>
     </View>
   );
@@ -47,24 +46,25 @@ const styles = StyleSheet.create({
   container: {
     position: 'absolute',
     top: 44,
-    left: 12,
+    left: 10,
+    maxWidth: 235,
     backgroundColor: 'rgba(10, 14, 22, 0.80)',
     borderColor: 'rgba(255,255,255,0.16)',
     borderWidth: 1,
     borderRadius: 10,
-    paddingHorizontal: 10,
-    paddingVertical: 7
+    paddingHorizontal: 9,
+    paddingVertical: 6
   },
   title: {
     color: '#93C5FD',
-    fontSize: 10,
+    fontSize: 9,
     fontWeight: '700',
-    letterSpacing: 0.5,
+    letterSpacing: 0.4,
     marginBottom: 2
   },
   line: {
     color: '#CBD5E1',
-    fontSize: 11,
+    fontSize: 10,
     fontVariant: ['tabular-nums']
   },
   val: {
