@@ -1,0 +1,602 @@
+[
+  {
+    "label": "borderless: Meren of Clan Nel Toth (CMM #685)",
+    "category": "borderless",
+    "scryfall_id": "4a7ef286-666f-4a35-9d3f-12a0e888e35a",
+    "expected_set_code": "CMM",
+    "expected_name_contains": "Meren of Clan Nel Toth",
+    "expected_is_borderless": true,
+    "require_retail_price": true
+  },
+  {
+    "label": "borderless: Party Thrasher (MH3 #334)",
+    "category": "borderless",
+    "scryfall_id": "52bb8272-e60f-4aa1-8f98-6110715a78fa",
+    "expected_set_code": "MH3",
+    "expected_name_contains": "Party Thrasher",
+    "expected_is_borderless": true,
+    "require_retail_price": true
+  },
+  {
+    "label": "borderless: Fangorn, Tree Shepherd (LTR #415)",
+    "category": "borderless",
+    "scryfall_id": "486c2171-aa41-47d4-a499-d6cff078a587",
+    "expected_set_code": "LTR",
+    "expected_name_contains": "Fangorn, Tree Shepherd",
+    "expected_is_borderless": true,
+    "require_retail_price": true
+  },
+  {
+    "label": "borderless: Deadly Rollick (CMM #695)",
+    "category": "borderless",
+    "scryfall_id": "a30c266d-579e-4757-a4d6-6722fa343a6c",
+    "expected_set_code": "CMM",
+    "expected_name_contains": "Deadly Rollick",
+    "expected_is_borderless": true,
+    "require_retail_price": true
+  },
+  {
+    "label": "borderless: Darksteel Mutation (CMM #623)",
+    "category": "borderless",
+    "scryfall_id": "08605ffa-de04-4831-a078-5b3d65c2526f",
+    "expected_set_code": "CMM",
+    "expected_name_contains": "Darksteel Mutation",
+    "expected_is_borderless": true,
+    "require_retail_price": true
+  },
+  {
+    "label": "borderless: Mirkwood Bats (LTR #421)",
+    "category": "borderless",
+    "scryfall_id": "882747f9-b4fe-42be-8fe9-f871cd0779bd",
+    "expected_set_code": "LTR",
+    "expected_name_contains": "Mirkwood Bats",
+    "expected_is_borderless": true,
+    "require_retail_price": true
+  },
+  {
+    "label": "borderless: Kudo, King Among Bears (MH3 #376)",
+    "category": "borderless",
+    "scryfall_id": "4d0083d7-508a-4206-a4bd-72bb009626ce",
+    "expected_set_code": "MH3",
+    "expected_name_contains": "Kudo, King Among Bears",
+    "expected_is_borderless": true,
+    "require_retail_price": true
+  },
+  {
+    "label": "borderless: Tatyova, Benthic Druid (CMM #687)",
+    "category": "borderless",
+    "scryfall_id": "402f8d9d-422a-43c8-903e-9b3e87142bb3",
+    "expected_set_code": "CMM",
+    "expected_name_contains": "Tatyova, Benthic Druid",
+    "expected_is_borderless": true,
+    "require_retail_price": true
+  },
+  {
+    "label": "retro: Pteramander (RVR #317)",
+    "category": "retro",
+    "scryfall_id": "0e32e9aa-d32a-449b-996b-8eb828745647",
+    "expected_set_code": "RVR",
+    "expected_name_contains": "Pteramander",
+    "expected_is_retro": true,
+    "require_retail_price": true
+  },
+  {
+    "label": "retro: Utopia Sprawl (RVR #355)",
+    "category": "retro",
+    "scryfall_id": "0fc7bf24-381f-459c-b6b5-8bd4d3b5cd3f",
+    "expected_set_code": "RVR",
+    "expected_name_contains": "Utopia Sprawl",
+    "expected_is_retro": true,
+    "require_retail_price": true
+  },
+  {
+    "label": "retro: Supreme Verdict (RVR #461)",
+    "category": "retro",
+    "scryfall_id": "891860b6-3e68-4b8e-8bde-1e5c4c1a4366",
+    "expected_set_code": "RVR",
+    "expected_name_contains": "Supreme Verdict",
+    "expected_is_retro": true,
+    "require_retail_price": true
+  },
+  {
+    "label": "retro: Party Thrasher (MH3 #419)",
+    "category": "retro",
+    "scryfall_id": "6a0e5378-310b-44b6-8fc8-26c94eaceafc",
+    "expected_set_code": "MH3",
+    "expected_name_contains": "Party Thrasher",
+    "expected_is_retro": true,
+    "require_retail_price": true
+  },
+  {
+    "label": "retro: Mesmeric Orb (BRR #31)",
+    "category": "retro",
+    "scryfall_id": "671cb8c4-4019-4d40-9e3d-691aad555356",
+    "expected_set_code": "BRR",
+    "expected_name_contains": "Mesmeric Orb",
+    "expected_is_retro": true,
+    "require_retail_price": true
+  },
+  {
+    "label": "retro: Mesmeric Orb (BRR #94)",
+    "category": "retro",
+    "scryfall_id": "9c14aba3-e053-4d2d-af88-05082241c724",
+    "expected_set_code": "BRR",
+    "expected_name_contains": "Mesmeric Orb",
+    "expected_is_retro": true,
+    "require_retail_price": true
+  },
+  {
+    "label": "retro: Utvara Hellkite (RVR #342)",
+    "category": "retro",
+    "scryfall_id": "e4823a15-c00a-4bcc-9757-f2dd8c2f3b1d",
+    "expected_set_code": "RVR",
+    "expected_name_contains": "Utvara Hellkite",
+    "expected_is_retro": true,
+    "require_retail_price": true
+  },
+  {
+    "label": "retro: Kudo, King Among Bears (MH3 #432)",
+    "category": "retro",
+    "scryfall_id": "22d59081-ad4e-4b9a-bb25-2105a88268b3",
+    "expected_set_code": "MH3",
+    "expected_name_contains": "Kudo, King Among Bears",
+    "expected_is_retro": true,
+    "require_retail_price": true
+  },
+  {
+    "label": "showcase: Errand-Rider of Gondor (LTR #462)",
+    "category": "showcase",
+    "scryfall_id": "7b5d2702-2cf4-40fe-ba89-4c0a3abfe054",
+    "expected_set_code": "LTR",
+    "expected_name_contains": "Errand-Rider of Gondor",
+    "expected_is_showcase": true,
+    "require_retail_price": true
+  },
+  {
+    "label": "showcase: Mindlink Mech (NEO #373)",
+    "category": "showcase",
+    "scryfall_id": "37163f66-393f-4cb7-9f55-307d3d4b5975",
+    "expected_set_code": "NEO",
+    "expected_name_contains": "Mindlink Mech",
+    "expected_is_showcase": true,
+    "require_retail_price": true
+  },
+  {
+    "label": "showcase: Greasefang, Okiba Boss (NEO #397)",
+    "category": "showcase",
+    "scryfall_id": "9455cb27-89d3-4bb1-8af8-08c7712c2915",
+    "expected_set_code": "NEO",
+    "expected_name_contains": "Greasefang, Okiba Boss",
+    "expected_is_showcase": true,
+    "require_retail_price": true
+  },
+  {
+    "label": "showcase: Long List of the Ents (LTR #625)",
+    "category": "showcase",
+    "scryfall_id": "65f6add2-0aa8-4372-a116-cc09d2e2480f",
+    "expected_set_code": "LTR",
+    "expected_name_contains": "Long List of the Ents",
+    "expected_is_showcase": true,
+    "require_retail_price": true
+  },
+  {
+    "label": "showcase: Tamiyo, Compleated Sage (NEO #308)",
+    "category": "showcase",
+    "scryfall_id": "ce16028f-25d0-4817-b20e-8b390b80ef35",
+    "expected_set_code": "NEO",
+    "expected_name_contains": "Tamiyo, Compleated Sage",
+    "expected_is_showcase": true,
+    "require_retail_price": true
+  },
+  {
+    "label": "showcase: Ent-Draught Basin (LTR #689)",
+    "category": "showcase",
+    "scryfall_id": "b2255e77-b8c3-4d20-bea4-ac08500f7b61",
+    "expected_set_code": "LTR",
+    "expected_name_contains": "Ent-Draught Basin",
+    "expected_is_showcase": true,
+    "require_retail_price": true
+  },
+  {
+    "label": "showcase: Hired Claw (BLB #317)",
+    "category": "showcase",
+    "scryfall_id": "fda3d3ef-c858-4707-9c3f-be1b775eb8c1",
+    "expected_set_code": "BLB",
+    "expected_name_contains": "Hired Claw",
+    "expected_is_showcase": true,
+    "require_retail_price": true
+  },
+  {
+    "label": "showcase: Fangorn, Tree Shepherd (LTR #617)",
+    "category": "showcase",
+    "scryfall_id": "60975d90-c312-4d95-8162-3af04c749fee",
+    "expected_set_code": "LTR",
+    "expected_name_contains": "Fangorn, Tree Shepherd",
+    "expected_is_showcase": true,
+    "require_retail_price": true
+  },
+  {
+    "label": "secret_lair: Storm Crow (SLD #60)",
+    "category": "secret_lair",
+    "scryfall_id": "7f7aa8e1-ada6-491a-b96f-43e89dae7834",
+    "expected_set_code": "SLD",
+    "expected_name_contains": "Storm Crow",
+    "require_retail_price": true
+  },
+  {
+    "label": "secret_lair: Veil of Summer (SLD #2348)",
+    "category": "secret_lair",
+    "scryfall_id": "111c175b-f994-4501-b046-eaa07707f23a",
+    "expected_set_code": "SLD",
+    "expected_name_contains": "Veil of Summer",
+    "require_retail_price": true
+  },
+  {
+    "label": "secret_lair: Veil of Summer (SLD #1024)",
+    "category": "secret_lair",
+    "scryfall_id": "d727c345-4c96-4087-bfe3-f54b47b01da6",
+    "expected_set_code": "SLD",
+    "expected_name_contains": "Veil of Summer",
+    "require_retail_price": true
+  },
+  {
+    "label": "secret_lair: Magma Sliver (SLD #641)",
+    "category": "secret_lair",
+    "scryfall_id": "516e467e-7dec-451f-b5c7-b15a357553ae",
+    "expected_set_code": "SLD",
+    "expected_name_contains": "Magma Sliver",
+    "require_retail_price": true
+  },
+  {
+    "label": "secret_lair: Utopia Sprawl (SLD #7070)",
+    "category": "secret_lair",
+    "scryfall_id": "6c982397-2d72-4d0e-8aa0-acedde0a0849",
+    "expected_set_code": "SLD",
+    "expected_name_contains": "Utopia Sprawl",
+    "require_retail_price": true
+  },
+  {
+    "label": "secret_lair: Talisman of Progress (SLD #1052)",
+    "category": "secret_lair",
+    "scryfall_id": "7333e089-dc31-4c2f-9230-c2033d95c7e6",
+    "expected_set_code": "SLD",
+    "expected_name_contains": "Talisman of Progress",
+    "require_retail_price": true
+  },
+  {
+    "label": "foil_only: Fracturing Gust (V14 #7)",
+    "category": "foil_only",
+    "scryfall_id": "cf9d6522-567d-4357-a5de-25eaf8e9cac3",
+    "expected_set_code": "V14",
+    "expected_name_contains": "Fracturing Gust",
+    "expected_default_finish": "foil",
+    "require_foil_or_etched_price": true,
+    "require_no_normal_price": true
+  },
+  {
+    "label": "foil_only: Cruel Ultimatum (V13 #17)",
+    "category": "foil_only",
+    "scryfall_id": "293b5efe-3d3c-4543-bfc2-bac3e14986b8",
+    "expected_set_code": "V13",
+    "expected_name_contains": "Cruel Ultimatum",
+    "expected_default_finish": "foil",
+    "require_foil_or_etched_price": true,
+    "require_no_normal_price": true
+  },
+  {
+    "label": "foil_only: Chaos Warp (CM1 #1)",
+    "category": "foil_only",
+    "scryfall_id": "f690eaac-11ce-4588-859e-5152b4b06b5b",
+    "expected_set_code": "CM1",
+    "expected_name_contains": "Chaos Warp",
+    "expected_default_finish": "foil",
+    "require_foil_or_etched_price": true,
+    "require_no_normal_price": true
+  },
+  {
+    "label": "foil_only: Command Tower (CM1 #2)",
+    "category": "foil_only",
+    "scryfall_id": "bf5dafb0-4fb1-470d-85ce-88f3ae32340b",
+    "expected_set_code": "CM1",
+    "expected_name_contains": "Command Tower",
+    "expected_default_finish": "foil",
+    "require_foil_or_etched_price": true,
+    "require_no_normal_price": true
+  },
+  {
+    "label": "foil_only: Green Sun's Zenith (V13 #19)",
+    "category": "foil_only",
+    "scryfall_id": "9781b0d5-2ea0-49ed-ba8a-f61dbed840e0",
+    "expected_set_code": "V13",
+    "expected_name_contains": "Green Sun's Zenith",
+    "expected_default_finish": "foil",
+    "require_foil_or_etched_price": true,
+    "require_no_normal_price": true
+  },
+  {
+    "label": "foil_only: Baneslayer Angel (V15 #6)",
+    "category": "foil_only",
+    "scryfall_id": "c24806a1-c3b0-40ba-ac51-dbf0b29b35e7",
+    "expected_set_code": "V15",
+    "expected_name_contains": "Baneslayer Angel",
+    "expected_default_finish": "foil",
+    "require_foil_or_etched_price": true,
+    "require_no_normal_price": true
+  },
+  {
+    "label": "etched: Dungeon Delver (CLB #483)",
+    "category": "etched",
+    "scryfall_id": "8a772b9d-2331-4444-a897-c78196ce4836",
+    "expected_set_code": "CLB",
+    "expected_name_contains": "Dungeon Delver",
+    "expected_default_finish": "etched",
+    "require_foil_or_etched_price": true,
+    "require_no_normal_price": true
+  },
+  {
+    "label": "etched: Doubling Season (CMM #557)",
+    "category": "etched",
+    "scryfall_id": "6f161997-ef21-4e90-b373-1d9e4402bf21",
+    "expected_set_code": "CMM",
+    "expected_name_contains": "Doubling Season",
+    "expected_default_finish": "etched",
+    "require_foil_or_etched_price": true,
+    "require_no_normal_price": true
+  },
+  {
+    "label": "etched: Bedlam Reveler (2X2 #450)",
+    "category": "etched",
+    "scryfall_id": "61828058-6ad2-4788-adfd-a898e25974a3",
+    "expected_set_code": "2X2",
+    "expected_name_contains": "Bedlam Reveler",
+    "expected_default_finish": "etched",
+    "require_foil_or_etched_price": true,
+    "require_no_normal_price": true
+  },
+  {
+    "label": "etched: Halsin, Emerald Archdruid (CLB #516)",
+    "category": "etched",
+    "scryfall_id": "f546b455-20b5-4970-adb8-24d469842298",
+    "expected_set_code": "CLB",
+    "expected_name_contains": "Halsin, Emerald Archdruid",
+    "expected_default_finish": "etched",
+    "require_foil_or_etched_price": true,
+    "require_no_normal_price": true
+  },
+  {
+    "label": "etched: Sword of Light and Shadow (ACR #262)",
+    "category": "etched",
+    "scryfall_id": "0ef2d91d-97fc-4523-8471-511e6376ce64",
+    "expected_set_code": "ACR",
+    "expected_name_contains": "Sword of Light and Shadow",
+    "expected_default_finish": "etched",
+    "require_foil_or_etched_price": true,
+    "require_no_normal_price": true
+  },
+  {
+    "label": "etched: Tamiyo, Compleated Sage (NEO #428)",
+    "category": "etched",
+    "scryfall_id": "816eacac-a8b2-4d77-af3c-75f620ce3148",
+    "expected_set_code": "NEO",
+    "expected_name_contains": "Tamiyo, Compleated Sage",
+    "expected_default_finish": "etched",
+    "require_foil_or_etched_price": true,
+    "require_no_normal_price": true
+  },
+  {
+    "label": "dfc_transform: Ulvenwald Captive // Ulvenwald Abomination (EMN #175)",
+    "category": "dfc_transform",
+    "scryfall_id": "0dbaef61-fa39-4ea7-bc21-445401c373e7",
+    "expected_set_code": "EMN",
+    "expected_name_contains": "Ulvenwald Captive",
+    "expected_is_dfc": true,
+    "require_retail_price": true
+  },
+  {
+    "label": "dfc_transform: Azusa's Many Journeys // Likeness of the Seeker (NEO #172)",
+    "category": "dfc_transform",
+    "scryfall_id": "e8a51d2a-1582-4bad-995c-e7fe9f810149",
+    "expected_set_code": "NEO",
+    "expected_name_contains": "Azusa's Many Journeys",
+    "expected_is_dfc": true,
+    "require_retail_price": true
+  },
+  {
+    "label": "dfc_transform: The Emperor of Palamecia // The Lord Master of Hell (FIN #484)",
+    "category": "dfc_transform",
+    "scryfall_id": "1b4d8a51-2307-4ed6-af25-c48946219096",
+    "expected_set_code": "FIN",
+    "expected_name_contains": "The Emperor of Palamecia",
+    "expected_is_dfc": true,
+    "require_retail_price": true
+  },
+  {
+    "label": "dfc_transform: The Emperor of Palamecia // The Lord Master of Hell (FIN #219)",
+    "category": "dfc_transform",
+    "scryfall_id": "3d75e8fd-6139-4b10-9ce3-195b47d72e0c",
+    "expected_set_code": "FIN",
+    "expected_name_contains": "The Emperor of Palamecia",
+    "expected_is_dfc": true,
+    "require_retail_price": true
+  },
+  {
+    "label": "dfc_transform: Westvale Abbey // Ormendahl, Profane Prince (INR #287)",
+    "category": "dfc_transform",
+    "scryfall_id": "5fbc6091-a161-45b0-9932-543b569caaee",
+    "expected_set_code": "INR",
+    "expected_name_contains": "Westvale Abbey",
+    "expected_is_dfc": true,
+    "require_retail_price": true
+  },
+  {
+    "label": "dfc_modal: Witch Enchanter // Witch-Blessed Meadow (MH3 #239)",
+    "category": "dfc_modal",
+    "scryfall_id": "62061e7c-cf19-4f03-b8fa-2bdba62d6b0b",
+    "expected_set_code": "MH3",
+    "expected_name_contains": "Witch Enchanter",
+    "expected_is_dfc": true,
+    "require_retail_price": true
+  },
+  {
+    "label": "dfc_modal: Witch Enchanter // Witch-Blessed Meadow (SLD #2655)",
+    "category": "dfc_modal",
+    "scryfall_id": "b7ba7d7e-c285-4e99-9ee1-135bf343677d",
+    "expected_set_code": "SLD",
+    "expected_name_contains": "Witch Enchanter",
+    "expected_is_dfc": true,
+    "require_retail_price": true
+  },
+  {
+    "label": "dfc_modal: Fell the Profane // Fell Mire (MH3 #244)",
+    "category": "dfc_modal",
+    "scryfall_id": "a3cb782d-c459-468d-9779-9b5669abc337",
+    "expected_set_code": "MH3",
+    "expected_name_contains": "Fell the Profane",
+    "expected_is_dfc": true,
+    "require_retail_price": true
+  },
+  {
+    "label": "dfc_modal: Alrund, God of the Cosmos // Hakka, Whispering Raven (PKHM #40s)",
+    "category": "dfc_modal",
+    "scryfall_id": "4e1e85b9-db1d-4bf8-b504-d419bcbd5ee2",
+    "expected_set_code": "PKHM",
+    "expected_name_contains": "Alrund, God of the Cosmos",
+    "expected_is_dfc": true,
+    "require_retail_price": true
+  },
+  {
+    "label": "dfc_modal: Alrund, God of the Cosmos // Hakka, Whispering Raven (KHM #40)",
+    "category": "dfc_modal",
+    "scryfall_id": "5d131784-c1a3-463e-a37b-b720af67ab62",
+    "expected_set_code": "KHM",
+    "expected_name_contains": "Alrund, God of the Cosmos",
+    "expected_is_dfc": true,
+    "require_retail_price": true
+  },
+  {
+    "label": "split_adventure: Gollum, Silent Slinker // Meager Meal (HOB #71)",
+    "category": "split_adventure",
+    "scryfall_id": "6cfaa182-3fec-4907-8814-b4d29c33cec3",
+    "expected_set_code": "HOB",
+    "expected_name_contains": "Gollum, Silent Slinker",
+    "expected_is_dfc": false,
+    "require_retail_price": true
+  },
+  {
+    "label": "split_adventure: Heaven // Earth (PAKH #224s)",
+    "category": "split_adventure",
+    "scryfall_id": "60c9821a-dcba-4eb1-8a79-00e798532154",
+    "expected_set_code": "PAKH",
+    "expected_name_contains": "Heaven",
+    "expected_is_dfc": false,
+    "require_retail_price": true
+  },
+  {
+    "label": "split_adventure: Heaven // Earth (MOC #328)",
+    "category": "split_adventure",
+    "scryfall_id": "82202ac9-7281-4d12-af4e-a8147cc38296",
+    "expected_set_code": "MOC",
+    "expected_name_contains": "Heaven",
+    "expected_is_dfc": false,
+    "require_retail_price": true
+  },
+  {
+    "label": "split_adventure: Heaven // Earth (OTC #230)",
+    "category": "split_adventure",
+    "scryfall_id": "b0bd107d-3915-4177-aa02-9106f3abbd86",
+    "expected_set_code": "OTC",
+    "expected_name_contains": "Heaven",
+    "expected_is_dfc": false,
+    "require_retail_price": true
+  },
+  {
+    "label": "same_art_reprint: Command Tower (MIC #170)",
+    "category": "same_art_reprint",
+    "scryfall_id": "0caa7e29-b8c5-41d3-bc0f-7f1ad1d6e674",
+    "expected_set_code": "MIC",
+    "expected_name_contains": "Command Tower",
+    "min_art_group_count": 2,
+    "require_retail_price": true
+  },
+  {
+    "label": "same_art_reprint: Command Tower (CMM #420)",
+    "category": "same_art_reprint",
+    "scryfall_id": "14019383-0327-404b-ab4d-c65c3fa8c50d",
+    "expected_set_code": "CMM",
+    "expected_name_contains": "Command Tower",
+    "min_art_group_count": 2,
+    "require_retail_price": true
+  },
+  {
+    "label": "same_art_reprint: Command Tower (CMR #705)",
+    "category": "same_art_reprint",
+    "scryfall_id": "148abd94-e752-4394-abce-21d594318b41",
+    "expected_set_code": "CMR",
+    "expected_name_contains": "Command Tower",
+    "min_art_group_count": 2,
+    "require_retail_price": true
+  },
+  {
+    "label": "same_art_reprint: Command Tower (M3C #331)",
+    "category": "same_art_reprint",
+    "scryfall_id": "27e36832-09ca-4070-8511-94580014c3ed",
+    "expected_set_code": "M3C",
+    "expected_name_contains": "Command Tower",
+    "min_art_group_count": 2,
+    "require_retail_price": true
+  },
+  {
+    "label": "same_art_reprint: Command Tower (C20 #264)",
+    "category": "same_art_reprint",
+    "scryfall_id": "37691c08-7763-42bd-b882-3cb0624a2098",
+    "expected_set_code": "C20",
+    "expected_name_contains": "Command Tower",
+    "min_art_group_count": 2,
+    "require_retail_price": true
+  },
+  {
+    "label": "same_art_reprint: Command Tower (AFC #230)",
+    "category": "same_art_reprint",
+    "scryfall_id": "3edb78c2-0a3c-46e1-a7ff-97dbd8402495",
+    "expected_set_code": "AFC",
+    "expected_name_contains": "Command Tower",
+    "min_art_group_count": 2,
+    "require_retail_price": true
+  },
+  {
+    "label": "special_collector: Storm Crow (ALL #36b)",
+    "category": "special_collector",
+    "scryfall_id": "2dbf72f7-2360-4105-beae-946556884e40",
+    "expected_set_code": "ALL",
+    "expected_name_contains": "Storm Crow",
+    "expected_collector_number": "36b",
+    "require_retail_price": true
+  },
+  {
+    "label": "special_collector: Storm Crow (ALL #36a)",
+    "category": "special_collector",
+    "scryfall_id": "a2d4ea78-16f1-46ac-8a60-db20c37aad5e",
+    "expected_set_code": "ALL",
+    "expected_name_contains": "Storm Crow",
+    "expected_collector_number": "36a",
+    "require_retail_price": true
+  },
+  {
+    "label": "special_collector: Thopter Assembly (PMBS #140★)",
+    "category": "special_collector",
+    "scryfall_id": "f1abeca7-0a9c-49ae-9042-9899829e74a3",
+    "expected_set_code": "PMBS",
+    "expected_name_contains": "Thopter Assembly",
+    "expected_collector_number": "140★",
+    "require_retail_price": true
+  },
+  {
+    "label": "special_collector: Solemn Simulacrum (SLD #791★)",
+    "category": "special_collector",
+    "scryfall_id": "a1218c13-3b70-419f-bf95-84b04f2479f5",
+    "expected_set_code": "SLD",
+    "expected_name_contains": "Solemn Simulacrum",
+    "expected_collector_number": "791★",
+    "require_retail_price": true
+  }
+]

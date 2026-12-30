@@ -1,0 +1,42 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mtg-scanner-ml"
+version = "0.1.0"
+description = "Synthetic dataset generator, YOLOX-Quad detector (Apache 2.0), and export pipeline for MTG Multi-Card Scanner"
+requires-python = ">=3.10,<3.13"
+license = { text = "Apache-2.0" }
+dependencies = [
+    "numpy>=1.26,<2.5",
+    "pillow>=10.0",
+    "opencv-python-headless>=4.9",
+    "pyyaml>=6.0",
+    "tqdm>=4.66",
+    "torch>=2.2",
+    "torchvision>=0.17",
+    "onnx>=1.16",
+    "onnxruntime>=1.18",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "matplotlib>=3.8",
+]
+export-tflite = [
+    # Run in Google Colab / Linux for clean LiteRT INT8 conversion
+    "onnx2tf>=1.26",
+    "tensorflow>=2.16,<2.20",
+    "onnx-graphsurgeon",
+    "sng4onnx",
+    "onnxslim",
+]
+pretrained = [
+    "timm>=1.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

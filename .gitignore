@@ -1,0 +1,56 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Data Pipeline artifacts & temp downloads (NEVER commit binaries/datasets)
+data-pipeline/tmp/
+data-pipeline/dist/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite.gz
+*.usearch
+*.usearch.gz
+id_registry.tsv.gz
+id_registry.tsv
+
+# ML Training datasets, images, checkpoints & intermediate weights
+ml-training/tmp/
+ml-training/datasets/
+ml-training/raw_images/
+ml-training/checkpoints/
+ml-training/outputs/
+ml-training/.venv/
+ml-training/.pytest_cache/
+__pycache__/
+*.pyc
+*.pt
+*.pth
+*.onnx
+*.tflite
+*.pte
+
+# Mobile native builds & caches (Expo CNG / Prebuild)
+mobile-app/android/
+mobile-app/ios/
+mobile-app/.expo/
+.gradle/
+.cxx/
+build/
+*.apk
+*.aab
+*.ipa
+*.keystore
+*.jks
+
+# Environment & secrets
+.env
+.env.local
+.env.*.local
+
+# OS & editor junk
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+npm-debug.log*

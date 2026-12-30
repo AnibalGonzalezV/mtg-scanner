@@ -1,0 +1,110 @@
+name: Daily Prices Pipeline
+
+on:
+  schedule:
+    - cron: '0 6 * * *'
+  workflow_dispatch:
+    inputs:
+      force_mtgjson:
+        description: 'Force MTGJSON fallback instead of Card Kingdom API v2'
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-publish:
+    name: Build prices.sqlite.gz + manifest.json
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GITHUB_REPOSITORY: ${{ github.repository }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24 LTS
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+          cache-dependency-path: data-pipeline/package-lock.json
+
+      - name: Install dependencies
+        working-directory: data-pipeline
+        run: npm ci
+
+      - name: Fetch previous id_registry.tsv.gz and manifest.json from data-latest release
+        working-directory: data-pipeline
+        run: |
+          mkdir -p tmp
+          gh release download data-latest \
+            --pattern 'id_registry.tsv.gz' \
+            --pattern 'manifest.json' \
+            --dir tmp \
+            --clobber || echo "No previous data-latest release found; bootstrapping id_registry."
+
+      - name: Run daily data pipeline
+        working-directory: data-pipeline
+        run: |
+          EXTRA_ARGS=""
+          if [ "${{ inputs.force_mtgjson }}" = "true" ]; then
+            EXTRA_ARGS="--force-mtgjson"
+          fi
+          PREV_MANIFEST=""
+          if [ -f tmp/manifest.json ]; then
+            PREV_MANIFEST="--prev-manifest tmp/manifest.json"
+          fi
+          npm run pipeline -- \
+            --release-base-url "https://github.com/${{ github.repository }}" \
+            $PREV_MANIFEST \
+            $EXTRA_ARGS
+
+      - name: Publish artifacts to GitHub Releases (data-latest + dated backup)
+        working-directory: data-pipeline
+        run: |
+          DATE_TAG="data-$(date -u +%Y-%m-%d)"
+          NOTES="Automated daily MTG prices build (${DATE_TAG}). Artifacts: prices.sqlite.gz, manifest.json, id_registry.tsv.gz (never committed to Git)."
+
+          # 1. Create or update rolling data-latest release
+          if gh release view data-latest >/dev/null 2>&1; then
+            gh release upload data-latest \
+              dist/prices.sqlite.gz \
+              dist/manifest.json \
+              dist/id_registry.tsv.gz \
+              dist/validation-report.json \
+              --clobber
+            gh release edit data-latest --title "Data Latest (${DATE_TAG})" --notes "${NOTES}"
+          else
+            gh release create data-latest \
+              dist/prices.sqlite.gz \
+              dist/manifest.json \
+              dist/id_registry.tsv.gz \
+              dist/validation-report.json \
+              --title "Data Latest (${DATE_TAG})" \
+              --notes "${NOTES}" \
+              --latest
+          fi
+
+          # 2. Create or update dated backup release (data-YYYY-MM-DD)
+          if gh release view "${DATE_TAG}" >/dev/null 2>&1; then
+            gh release upload "${DATE_TAG}" \
+              dist/prices.sqlite.gz \
+              dist/manifest.json \
+              dist/id_registry.tsv.gz \
+              dist/validation-report.json \
+              --clobber
+          else
+            gh release create "${DATE_TAG}" \
+              dist/prices.sqlite.gz \
+              dist/manifest.json \
+              dist/id_registry.tsv.gz \
+              dist/validation-report.json \
+              --title "${DATE_TAG}" \
+              --notes "${NOTES}" \
+              --latest=false
+          fi

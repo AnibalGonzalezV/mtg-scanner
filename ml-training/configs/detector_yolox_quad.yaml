@@ -1,0 +1,71 @@
+# YOLOX-Quad Detector Configuration (Phase 2 — Apache 2.0 / MIT only)
+# Contract: static 512x512 RGB input, fixed anchor-free dense output tensor (no dynamic NMS inside graph)
+
+model:
+  variant: "tiny"            # "tiny" (~5.0M params, baseline mobile) | "s" (~9.0M params, accuracy fallback)
+  backbone: "cspdarknet"     # "cspdarknet" (default clean PyTorch impl, Apache 2.0) | "mobilenetv3_large" (torchvision pretrained)
+  pretrained_backbone: false # Set true in Colab when using torchvision/timm Apache/BSD weights
+  input_size: 512            # Static H=W=512 (divisible by stride 32)
+  strides: [8, 16, 32]
+  num_classes: 1             # Single class: mtg_card
+
+loss:
+  # Canonical card-frame corner order: 0=TL, 1=TR, 2=BR, 3=BL (short edge 0->1, long edge 1->2, CW)
+  # half_turn_invariant computes min(loss(pred, gt), loss(pred, roll(gt, 2))) so 180-deg ambiguity
+  # on messy tabletops never causes discontinuous gradient spikes!
+  corner_order_mode: "half_turn_invariant"
+  wing_w: 10.0               # WingLoss curvature parameter (in pixels at input_size=512)
+  wing_epsilon: 2.0
+  obj_weight: 1.0
+  box_weight: 5.0
+  quad_weight: 2.5
+  convex_weight: 1.0
+  aspect_weight: 0.25        # Weak regularizer toward MTG ratio 63/88 = 0.7159 (relaxed under perspective)
+  iou_type: "ciou"
+  label_assign_topk: 9       # SimOTA-lite dynamic top-k center-prior assignment
+
+synthetic:
+  canvas_size: 512
+  scene_probs:
+    binder_3x3: 0.60         # 3x3 plastic binder pages with seams, sleeves, glare & perspective
+    tabletop: 0.30           # Messy tables/playmats, free rotations 0-360 deg, up to 15% overlap
+    hard_negative: 0.10      # Empty binders, illustrated playmats (no cards), sleeves-only, hands/boxes
+  sleeve_prob: 0.75          # Probability a card inside a binder pocket also sits inside an inner/outer sleeve
+  min_card_visibility: 0.45  # Crop-edge rule: drop card GT if <45% of its original quad area remains inside frame
+  max_corner_out_of_bounds_frac: 0.35 # Also require >=2 corners strictly inside frame to avoid hallucinated quads
+  max_table_overlap: 0.18
+  glare_prob: 0.80           # Strong LGS LED/fluorescent specular streaks & plastic reflections
+  blur_prob: 0.35
+  shadow_prob: 0.55
+  seed: 42
+
+training:
+  epochs: 80
+  batch_size: 32
+  num_workers: 4
+  lr: 0.002
+  min_lr: 0.00005
+  weight_decay: 0.0005
+  warmup_epochs: 3
+  ema_decay: 0.9998
+  amp: true                  # Mixed precision on Colab/Kaggle GPU (automatically disabled on CPU)
+  grad_clip_norm: 10.0
+  save_every_epochs: 1
+  val_every_epochs: 5
+  checkpoint_dir: "checkpoints/yolox_quad_tiny"
+
+eval:
+  conf_thresh: 0.35
+  nms_iou_thresh: 0.45
+  max_detections: 20
+  targets:
+    min_map50: 0.96
+    min_recall: 0.95
+    max_corner_nme: 0.025
+    max_tflite_mb: 6.0
+    max_int8_map_drop: 0.015
+
+export:
+  opset: 17
+  calibration_images: 500
+  target_size_mb: 6.0
