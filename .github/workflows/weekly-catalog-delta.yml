@@ -63,17 +63,44 @@ jobs:
         if: env.SKIP_DELTA != 'true'
         working-directory: ml-training
         run: |
-          python -c "
-          import json, shutil, urllib.request
-          headers = {'User-Agent': 'MtgScannerDeltaCI/0.1 (+https://github.com/${{ github.repository }})'}
-          req = urllib.request.Request('https://api.scryfall.com/bulk-data/default-cards', headers=headers)
+          python - <<'PY'
+          import gzip, json, os, shutil, urllib.request
+
+          repo = os.environ["GITHUB_REPOSITORY"]
+          api_headers = {
+              "User-Agent": f"MtgScannerDeltaCI/0.1 (+https://github.com/{repo})",
+              "Accept": "application/json",
+          }
+          req = urllib.request.Request(
+              "https://api.scryfall.com/bulk-data/default-cards",
+              headers=api_headers,
+          )
           with urllib.request.urlopen(req) as resp:
-              meta = json.loads(resp.read().decode('utf-8'))
-          dl_req = urllib.request.Request(meta['jsonl_download_uri'], headers=headers)
-          with urllib.request.urlopen(dl_req) as dl_resp, open('tmp/delta_in/scryfall_default_cards.jsonl.gz', 'wb') as out:
-              shutil.copyfileobj(dl_resp, out)
-          print('Downloaded Scryfall bulk:', meta['updated_at'])
-          "
+              meta = json.loads(resp.read().decode("utf-8"))
+
+          out_path = "tmp/delta_in/scryfall_default_cards.jsonl.gz"
+          dl_headers = {"User-Agent": api_headers["User-Agent"], "Accept": "*/*"}
+
+          if meta.get("jsonl_download_uri"):
+              dl_url = meta["jsonl_download_uri"]
+              dl_req = urllib.request.Request(dl_url, headers=dl_headers)
+              with urllib.request.urlopen(dl_req) as dl_resp, open(out_path, "wb") as out:
+                  shutil.copyfileobj(dl_resp, out)
+          else:
+              dl_url = meta["download_uri"]
+              raw_json = "tmp/delta_in/scryfall_default_cards.json"
+              dl_req = urllib.request.Request(dl_url, headers=dl_headers)
+              with urllib.request.urlopen(dl_req) as dl_resp, open(raw_json, "wb") as out:
+                  shutil.copyfileobj(dl_resp, out)
+              with open(raw_json, "rb") as fin, gzip.open(
+                  out_path, "wt", encoding="utf-8", compresslevel=1
+              ) as fout:
+                  for card in json.load(fin):
+                      fout.write(json.dumps(card, separators=(",", ":")) + "\n")
+              os.remove(raw_json)
+
+          print("Downloaded Scryfall bulk:", meta["updated_at"], dl_url)
+          PY
 
       - name: Build catalog_delta.usearch.gz and patch manifest.json
         if: env.SKIP_DELTA != 'true'
