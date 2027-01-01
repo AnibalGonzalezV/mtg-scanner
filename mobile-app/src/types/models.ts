@@ -47,6 +47,7 @@ export interface TrackOverlayItem {
   status: TrackStatus;
   corners: number[];
   label: string;
+  name?: string;
   tierColor: string;
   priceCents: number | null;
   hasSameArtReprints: boolean;

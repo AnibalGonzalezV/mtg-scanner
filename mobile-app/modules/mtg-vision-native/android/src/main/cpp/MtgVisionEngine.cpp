@@ -12,11 +12,12 @@
 
 namespace mtgvision {
 
-static constexpr float kDetConfThresh = 0.35f;
+static constexpr float kDetConfThresh = 0.85f;
 static constexpr float kNmsIoUThresh = 0.45f;
 static constexpr int kMaxDetections = 16;
+static constexpr float kMinMatchSimThresh = 0.72f;
 static constexpr float kRot180SimThresh = 0.62f;
-static constexpr float kLockedSimThresh = 0.75f;
+static constexpr float kLockedSimThresh = 0.80f;
 static constexpr float kMaxGlareRatio = 0.18f;
 static constexpr size_t kMaxQueueJobs = 12;
 
@@ -35,6 +36,7 @@ float MtgVisionEngine::readProcessRssMb() {
 }
 
 static bool isValidCardQuad(const std::array<float, 8>& c) {
+    // Expects ISOTROPIC normalized [0, 1] square coordinates (512x512 space), NOT stretched by srcW/srcH!
     for (int i = 0; i < 4; ++i) {
         int j = (i + 1) % 4;
         int k = (i + 2) % 4;
@@ -99,11 +101,15 @@ static std::vector<DetectionQuad> decodeYoloxQuad(
             ((cx + 0.5f * w) - lb.padX) * invW,
             ((cy + 0.5f * h) - lb.padY) * invH
         };
+        std::array<float, 8> isoQuad{};
         for (int k = 0; k < 4; ++k) {
+            isoQuad[k * 2] = p[4 + k * 2];
+            isoQuad[k * 2 + 1] = p[4 + k * 2 + 1];
             dq.corners[k * 2] = (p[4 + k * 2] * kSize - lb.padX) * invW;
             dq.corners[k * 2 + 1] = (p[4 + k * 2 + 1] * kSize - lb.padY) * invH;
         }
-        if (!isValidCardQuad(dq.corners)) continue;
+        // Validate convexity & 63:88 MTG aspect ratio in ISOTROPIC 512x512 space before srcW/srcH unpadding!
+        if (!isValidCardQuad(isoQuad)) continue;
         cands.push_back(dq);
     }
 
@@ -127,11 +133,25 @@ static std::vector<DetectionQuad> decodeYoloxQuad(
     return kept;
 }
 
+static void l2NormalizeInPlace(std::vector<float>& vec) {
+    double sumSq = 0.0;
+    for (float v : vec) {
+        sumSq += static_cast<double>(v) * static_cast<double>(v);
+    }
+    double norm = std::sqrt(sumSq);
+    if (norm <= 1e-12) return;
+    float invNorm = static_cast<float>(1.0 / norm);
+    for (float& v : vec) {
+        v *= invNorm;
+    }
+}
+
 MtgVisionEngine::MtgVisionEngine()
     : detector_(std::make_unique<LiteRtEngine>()),
       embedder_(std::make_unique<LiteRtEngine>()),
       vectorStore_(std::make_unique<VectorStore>()) {
     detI8Buf_.resize(512 * 512 * 3);
+    detFloatBuf_.resize(512 * 512 * 3);
     worker_ = std::thread(&MtgVisionEngine::workerLoop, this);
 }
 
@@ -147,7 +167,7 @@ bool MtgVisionEngine::initialize(
     const std::string& baseIndexPath,
     const std::string& deltaIndexPath
 ) {
-    // Use 2 threads for Lane 1 detector so Cortex-A73 cores remain available for Skia UI & camera preview
+    // Keep 2 threads for Lane 1 detector so Cortex-A73 cores remain free for Camera2 preview & Skia UI
     bool detOk = !detectorPath.empty() && detector_->loadModel(detectorPath, 2);
     bool embOk = !embedderPath.empty() && embedder_->loadModel(embedderPath, 2);
     detUseInt8Lut_ = detOk && detector_->buildInputInt8Lut(detLut_);
@@ -235,6 +255,7 @@ void MtgVisionEngine::workerLoop() {
 
         std::vector<VectorMatch> matches;
         if (embOk && !embOuts.empty()) {
+            l2NormalizeInPlace(embOuts[0]);
             quantizeEmbeddingI8(embOuts[0].data(), queryI8.data(), kEmbeddingDim);
             matches = vectorStore_->searchTopK(queryI8.data(), 3);
         }
@@ -254,6 +275,7 @@ void MtgVisionEngine::workerLoop() {
                 emb180Ok = embedder_->runFloat(warpFloatBuf.data(), warpFloatBuf.size(), embOuts);
             }
             if (emb180Ok && !embOuts.empty()) {
+                l2NormalizeInPlace(embOuts[0]);
                 quantizeEmbeddingI8(embOuts[0].data(), queryI8.data(), kEmbeddingDim);
                 auto matches180 = vectorStore_->searchTopK(queryI8.data(), 3);
                 if (!matches180.empty() && matches180[0].cosineSim > matches[0].cosineSim) {
@@ -266,44 +288,63 @@ void MtgVisionEngine::workerLoop() {
         lastLane2Ms_.store(dtMs);
 
         if (!matches.empty()) {
-            TrackIdResult res;
-            res.cardId = matches[0].cardId;
-            res.faceIndex = matches[0].faceIndex;
-            res.cosineSim = matches[0].cosineSim;
-            res.glareRatio = qm.specularGlareRatio;
-            res.sharpness = qm.sharpnessLaplacianVar;
-            res.status = (res.cosineSim >= kLockedSimThresh && qm.specularGlareRatio <= kMaxGlareRatio)
-                ? TrackStatus::kLocked
-                : TrackStatus::kLowConfidence;
+            const bool accepted = matches[0].cosineSim >= kMinMatchSimThresh;
+            LOGI("L2 MATCH trk=%u cardId=%u face=%u sim=%.3f glare=%.2f accepted=%d dt=%.1fms roi=%dx%d",
+                 job.trackId, matches[0].cardId, matches[0].faceIndex,
+                 matches[0].cosineSim, qm.specularGlareRatio, accepted ? 1 : 0, dtMs,
+                 job.roiW, job.roiH);
 
-            {
-                std::lock_guard<std::mutex> lock(resultMutex_);
-                resultMap_[job.trackId] = res;
+            if (accepted) {
+                TrackIdResult res;
+                res.cardId = matches[0].cardId;
+                res.faceIndex = matches[0].faceIndex;
+                res.cosineSim = matches[0].cosineSim;
+                res.glareRatio = qm.specularGlareRatio;
+                res.sharpness = qm.sharpnessLaplacianVar;
+                res.status = (res.cosineSim >= kLockedSimThresh && qm.specularGlareRatio <= kMaxGlareRatio)
+                    ? TrackStatus::kLocked
+                    : TrackStatus::kLowConfidence;
 
-                // Optional bottom-left corner crop [0..45% W, 86..100% H] ONLY when OCR toggle is ON
-                if (ocrEnabled_.load() && job.roiW >= 32 && job.roiH >= 32) {
-                    const int cw = std::max(16, static_cast<int>(job.roiW * 0.45f));
-                    const int y0 = std::max(0, static_cast<int>(job.roiH * 0.86f));
-                    const int ch = std::max(12, job.roiH - y0);
-                    CornerCrop crop;
-                    crop.w = cw;
-                    crop.h = ch;
-                    crop.rgba.resize(static_cast<size_t>(cw) * ch * 4);
-                    for (int y = 0; y < ch; ++y) {
-                        const uint8_t* srcRow = job.roiRgb.data() + static_cast<size_t>(y0 + y) * job.roiW * 3;
-                        uint8_t* dstRow = crop.rgba.data() + static_cast<size_t>(y) * cw * 4;
-                        for (int x = 0; x < cw; ++x) {
-                            dstRow[x * 4] = srcRow[x * 3];
-                            dstRow[x * 4 + 1] = srcRow[x * 3 + 1];
-                            dstRow[x * 4 + 2] = srcRow[x * 3 + 2];
-                            dstRow[x * 4 + 3] = 255;
+                {
+                    std::lock_guard<std::mutex> lock(resultMutex_);
+                    resultMap_[job.trackId] = res;
+
+                    // Optional bottom-left corner crop [0..45% W, 86..100% H] ONLY when OCR toggle is ON
+                    if (ocrEnabled_.load() && job.roiW >= 32 && job.roiH >= 32) {
+                        const int cw = std::max(16, static_cast<int>(job.roiW * 0.45f));
+                        const int y0 = std::max(0, static_cast<int>(job.roiH * 0.86f));
+                        const int ch = std::max(12, job.roiH - y0);
+                        CornerCrop crop;
+                        crop.w = cw;
+                        crop.h = ch;
+                        crop.rgba.resize(static_cast<size_t>(cw) * ch * 4);
+                        for (int y = 0; y < ch; ++y) {
+                            const uint8_t* srcRow = job.roiRgb.data() + static_cast<size_t>(y0 + y) * job.roiW * 3;
+                            uint8_t* dstRow = crop.rgba.data() + static_cast<size_t>(y) * cw * 4;
+                            for (int x = 0; x < cw; ++x) {
+                                dstRow[x * 4] = srcRow[x * 3];
+                                dstRow[x * 4 + 1] = srcRow[x * 3 + 1];
+                                dstRow[x * 4 + 2] = srcRow[x * 3 + 2];
+                                dstRow[x * 4 + 3] = 255;
+                            }
                         }
+                        if (ocrCrops_.size() >= 20) ocrCrops_.clear();
+                        ocrCrops_[job.trackId] = std::move(crop);
                     }
-                    if (ocrCrops_.size() >= 20) ocrCrops_.clear();
-                    ocrCrops_[job.trackId] = std::move(crop);
                 }
+                cardsIdentified_.fetch_add(1);
+            } else {
+                // Record rejection so overlay hides non-card false positives cleanly (allows 1 delayed retry on focus)
+                TrackIdResult rej;
+                rej.cardId = 0;
+                rej.faceIndex = 0;
+                rej.cosineSim = matches[0].cosineSim;
+                rej.glareRatio = qm.specularGlareRatio;
+                rej.sharpness = qm.sharpnessLaplacianVar;
+                rej.status = TrackStatus::kRejected;
+                std::lock_guard<std::mutex> lock(resultMutex_);
+                resultMap_[job.trackId] = rej;
             }
-            cardsIdentified_.fetch_add(1);
         }
     }
 }
@@ -328,6 +369,12 @@ FrameOutput MtgVisionEngine::processYuvFrame(
     }
 
     auto t0 = std::chrono::steady_clock::now();
+    static bool loggedFrameMeta = false;
+    if (!loggedFrameMeta) {
+        loggedFrameMeta = true;
+        LOGI("FRAME0 src=%dx%d rot=%d yStride=%d uStride=%d uPx=%d vStride=%d vPx=%d",
+             srcW, srcH, rotationDegrees, yRowStride, uRowStride, uPixelStride, vRowStride, vPixelStride);
+    }
     LetterboxMeta lb;
     bool detOk = false;
 
@@ -419,10 +466,11 @@ FrameOutput MtgVisionEngine::processYuvFrame(
         out.queueDepth = static_cast<int>(jobQueue_.size());
     }
 
-    // Filter overlay tracks to framesSinceSeen <= 2 (no stale ghost pills)
+    // Filter overlay tracks: hide stale missed frames and L2-rejected non-card false positives
     out.tracks.reserve(ByteTracker::kMaxActiveTracks);
     for (const auto& t : tracks) {
         if (t.framesSinceSeen > ByteTracker::kMaxVisibleMissedFrames) continue;
+        if (t.status == TrackStatus::kRejected) continue;
         TrackSnapshot ts;
         ts.trackId = t.trackId;
         ts.cardId = t.cardId;

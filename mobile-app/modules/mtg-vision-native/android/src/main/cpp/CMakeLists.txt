@@ -42,9 +42,9 @@ set_target_properties(opencv_cpufeatures PROPERTIES IMPORTED_LOCATION "${OPENCV_
 add_library(opencv_ittnotify STATIC IMPORTED)
 set_target_properties(opencv_ittnotify PROPERTIES IMPORTED_LOCATION "${OPENCV_LIB_DIR}/libittnotify.a")
 
-# --- Prebuilt LiteRT 1.4.0 C API (Apache 2.0) ---
+# --- Prebuilt LiteRT 2.5.0 C API (Apache 2.0, supports SQRT v2 + XNNPACK + 16KB align) ---
 set(LITERT_INCLUDE_DIR "${THIRD_PARTY_DIR}/litert/headers")
-set(LITERT_LIB_PATH "${THIRD_PARTY_DIR}/litert/lib/${ANDROID_ABI}/libtensorflowlite_jni.so")
+set(LITERT_LIB_PATH "${THIRD_PARTY_DIR}/litert/lib/${ANDROID_ABI}/libLiteRt.so")
 
 add_library(litert_c SHARED IMPORTED)
 set_target_properties(litert_c PROPERTIES IMPORTED_LOCATION "${LITERT_LIB_PATH}")

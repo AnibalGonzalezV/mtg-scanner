@@ -4,7 +4,7 @@ import java.nio.ByteBuffer
 
 object MtgVisionNativeBridge {
     init {
-        System.loadLibrary("tensorflowlite_jni")
+        System.loadLibrary("LiteRt")
         System.loadLibrary("mtgvision")
     }
 

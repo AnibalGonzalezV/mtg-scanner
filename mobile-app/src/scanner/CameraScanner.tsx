@@ -69,6 +69,7 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
   const [legalVisible, setLegalVisible] = useState(false);
   const [totalCents, setTotalCents] = useState(0);
   const [detectedCount, setDetectedCount] = useState(0);
+  const [overlayItems, setOverlayItems] = useState<TrackOverlayItem[]>([]);
   const [inspectedTrackId, setInspectedTrackId] = useState<number | null>(null);
   const [inspectedCard, setInspectedCard] = useState<CardPriceRecord | null>(null);
   const [inspectedFinish, setInspectedFinish] = useState<FinishChoice>('normal');
@@ -183,10 +184,12 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
         priceCents,
         hasSameArtReprints: rec.sameArtCount > 1,
         label: `${formatCentsUsd(priceCents)}${star} · ${rec.setCode}${reprintMark}`,
+        name: rec.name,
         tierColor: getPriceTierColor(priceCents)
       };
     });
     overlayShared.value = updated;
+    setOverlayItems(updated);
     setTotalCents(pageTotal);
     setDetectedCount(updated.length);
   }, [overlayShared]);
@@ -226,7 +229,7 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
           cardId: t.cardId,
           status: t.status,
           corners: t.corners,
-          label: t.status === 0 ? '...' : '?',
+          label: t.status === 0 ? 'Carta' : '?',
           tierColor: '#6B7280',
           priceCents: null,
           hasSameArtReprints: false,
@@ -244,6 +247,7 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
         status: t.status,
         corners: t.corners,
         label: `${formatCentsUsd(priceCents)}${star} · ${rec.setCode}${reprintMark}`,
+        name: rec.name,
         tierColor: getPriceTierColor(priceCents),
         priceCents,
         hasSameArtReprints: rec.sameArtCount > 1,
@@ -251,8 +255,9 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
       };
     });
 
-    // Write directly to Reanimated SharedValue -> ZERO React setState for Skia polygons/pills!
+    // Write directly to Reanimated SharedValue for GPU polygons + update native Text pills
     overlayShared.value = items;
+    setOverlayItems(items);
 
     const now = Date.now();
     if (now - lastSummaryUpdateRef.current >= 250) {
@@ -415,6 +420,7 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
         width={width}
         height={height}
         itemsShared={overlayShared}
+        items={overlayItems}
         onSelectTrack={handleSelectTrack}
       />
 

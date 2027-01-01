@@ -239,6 +239,15 @@ LetterboxMeta yuv420ToLetterboxRgb512(
     std::vector<float>& outRgb512Float
 ) {
     constexpr int kTarget = 512;
+    constexpr size_t kTotal = static_cast<size_t>(kTarget) * kTarget * 3;
+    static const std::array<float, 256> kByteToUnit = [] {
+        std::array<float, 256> lut{};
+        for (int i = 0; i < 256; ++i) {
+            lut[static_cast<size_t>(i)] = static_cast<float>(i) * (1.0f / 255.0f);
+        }
+        return lut;
+    }();
+
     const bool swapWH = (rotationDegrees == 90 || rotationDegrees == 270);
     const int upW = swapWH ? srcH : srcW;
     const int upH = swapWH ? srcW : srcH;
@@ -248,11 +257,46 @@ LetterboxMeta yuv420ToLetterboxRgb512(
     const int padX = (kTarget - nw) / 2;
     const int padY = (kTarget - nh) / 2;
 
-    outRgb512Float.assign(static_cast<size_t>(kTarget) * kTarget * 3, 114.0f / 255.0f);
+    if (outRgb512Float.size() != kTotal) {
+        outRgb512Float.resize(kTotal);
+    }
+    const float padVal = kByteToUnit[114];
+    float* dstBase = outRgb512Float.data();
+    // Fill only border letterbox bands (avoids rewriting the active frame region twice)
+    if (padY > 0) {
+        std::fill_n(dstBase, static_cast<size_t>(padY) * kTarget * 3, padVal);
+        const int botStart = padY + nh;
+        if (botStart < kTarget) {
+            std::fill_n(
+                dstBase + static_cast<size_t>(botStart) * kTarget * 3,
+                static_cast<size_t>(kTarget - botStart) * kTarget * 3,
+                padVal
+            );
+        }
+    }
+
+    // Precompute integer fixed-point mapping tables (16.16) to eliminate float division per pixel
+    const int invScaleFp = static_cast<int>((1.0f / scale) * 65536.0f);
+    std::array<int, kTarget> mapX{};
+    std::array<int, kTarget> mapY{};
+    for (int rx = 0; rx < nw; ++rx) {
+        mapX[rx] = std::clamp((rx * invScaleFp) >> 16, 0, upW - 1);
+    }
     for (int ry = 0; ry < nh; ++ry) {
-        const int dy = std::clamp(static_cast<int>(ry / scale), 0, upH - 1);
+        mapY[ry] = std::clamp((ry * invScaleFp) >> 16, 0, upH - 1);
+    }
+
+    const float* lut = kByteToUnit.data();
+    const int rightPadStart = padX + nw;
+    for (int ry = 0; ry < nh; ++ry) {
+        const int dy = mapY[ry];
+        float* rowPtr = dstBase + static_cast<size_t>(padY + ry) * kTarget * 3;
+        if (padX > 0) {
+            std::fill_n(rowPtr, static_cast<size_t>(padX) * 3, padVal);
+        }
+        float* dstRow = rowPtr + static_cast<size_t>(padX) * 3;
         for (int rx = 0; rx < nw; ++rx) {
-            const int dx = std::clamp(static_cast<int>(rx / scale), 0, upW - 1);
+            const int dx = mapX[rx];
             int sx = dx, sy = dy;
             if (rotationDegrees == 90) { sx = dy; sy = srcH - 1 - dx; }
             else if (rotationDegrees == 180) { sx = srcW - 1 - dx; sy = srcH - 1 - dy; }
@@ -264,10 +308,16 @@ LetterboxMeta yuv420ToLetterboxRgb512(
                 vPlane[(sy >> 1) * vRowStride + (sx >> 1) * vPixelStride],
                 r, g, b
             );
-            size_t outIdx = (static_cast<size_t>(padY + ry) * kTarget + (padX + rx)) * 3;
-            outRgb512Float[outIdx] = r * (1.0f / 255.0f);
-            outRgb512Float[outIdx + 1] = g * (1.0f / 255.0f);
-            outRgb512Float[outIdx + 2] = b * (1.0f / 255.0f);
+            dstRow[rx * 3] = lut[r];
+            dstRow[rx * 3 + 1] = lut[g];
+            dstRow[rx * 3 + 2] = lut[b];
+        }
+        if (rightPadStart < kTarget) {
+            std::fill_n(
+                rowPtr + static_cast<size_t>(rightPadStart) * 3,
+                static_cast<size_t>(kTarget - rightPadStart) * 3,
+                padVal
+            );
         }
     }
     return LetterboxMeta{scale, static_cast<float>(padX), static_cast<float>(padY), upW, upH};

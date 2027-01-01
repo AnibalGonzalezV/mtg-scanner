@@ -59,8 +59,11 @@ std::vector<TrackState>& ByteTracker::update(const std::vector<DetectionQuad>& d
             for (size_t k = 0; k < 8; ++k) {
                 t.corners[k] = emaAlpha_ * dets[di].corners[k] + (1.0f - emaAlpha_) * t.corners[k];
             }
-            // Retry low-confidence tracks up to 3 times spaced >= 350 ms apart
+            // Retry low-confidence tracks up to 3 times (>= 350 ms apart);
+            // retry rejected tracks at most once more (>= 500 ms apart) in case the card came into focus.
             if (t.status == TrackStatus::kLowConfidence && t.reIdAttempts < 3 && (nowMs - t.lastReIdMs) >= 350) {
+                t.needsIdentification = true;
+            } else if (t.status == TrackStatus::kRejected && t.reIdAttempts < 2 && (nowMs - t.lastReIdMs) >= 500) {
                 t.needsIdentification = true;
             }
         }

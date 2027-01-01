@@ -9,7 +9,8 @@ namespace mtgvision {
 enum class TrackStatus : uint8_t {
     kScanning = 0,
     kLowConfidence = 1,
-    kLocked = 2
+    kLocked = 2,
+    kRejected = 3
 };
 
 struct DetectionQuad {
