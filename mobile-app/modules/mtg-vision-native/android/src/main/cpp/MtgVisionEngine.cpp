@@ -210,7 +210,60 @@ bool MtgVisionEngine::getCornerCropForOcr(
     return true;
 }
 
+static constexpr float kLumaChangeResetMad = 28.0f;
+static constexpr int kLumaChangeStreakNeeded = 2;
+
+static void sampleTrackLuma8x8(
+    const uint8_t* yPlane, int yRowStride,
+    int srcW, int srcH, int rotationDegrees,
+    const std::array<float, 8>& cornersNorm,
+    std::array<uint8_t, 64>& outSig
+) {
+    const bool swapWH = (rotationDegrees == 90 || rotationDegrees == 270);
+    const int upW = swapWH ? srcH : srcW;
+    const int upH = swapWH ? srcW : srcH;
+    // 3x3 smoothed sample at each point of an 8x8 interior grid [0.15..0.85] (kills moire & 1px text jitter!)
+    const auto& c = cornersNorm;
+    for (int gy = 0; gy < 8; ++gy) {
+        const float v = 0.15f + (0.70f * static_cast<float>(gy)) / 7.0f;
+        const float lx = c[0] + (c[6] - c[0]) * v;
+        const float ly = c[1] + (c[7] - c[1]) * v;
+        const float rx = c[2] + (c[4] - c[2]) * v;
+        const float ry = c[3] + (c[5] - c[3]) * v;
+        for (int gx = 0; gx < 8; ++gx) {
+            const float u = 0.15f + (0.70f * static_cast<float>(gx)) / 7.0f;
+            const int cx = static_cast<int>((lx + (rx - lx) * u) * upW);
+            const int cy = static_cast<int>((ly + (ry - ly) * u) * upH);
+            int sum = 0;
+            for (int oy = -4; oy <= 4; oy += 4) {
+                for (int ox = -4; ox <= 4; ox += 4) {
+                    const int dx = std::clamp(cx + ox, 0, upW - 1);
+                    const int dy = std::clamp(cy + oy, 0, upH - 1);
+                    int sx = dx, sy = dy;
+                    if (rotationDegrees == 90) { sx = dy; sy = srcH - 1 - dx; }
+                    else if (rotationDegrees == 180) { sx = srcW - 1 - dx; sy = srcH - 1 - dy; }
+                    else if (rotationDegrees == 270) { sx = srcW - 1 - dy; sy = dx; }
+                    sum += yPlane[sy * yRowStride + sx];
+                }
+            }
+            outSig[gy * 8 + gx] = static_cast<uint8_t>(sum / 9);
+        }
+    }
+}
+
+static float lumaMad(const std::array<uint8_t, 64>& a, const std::array<uint8_t, 64>& b) {
+    int sum = 0;
+    for (size_t i = 0; i < 64; ++i) {
+        sum += std::abs(static_cast<int>(a[i]) - static_cast<int>(b[i]));
+    }
+    return static_cast<float>(sum) / 64.0f;
+}
+
 void MtgVisionEngine::resetTracker() {
+    {
+        std::lock_guard<std::mutex> lock(jobMutex_);
+        jobQueue_.clear();
+    }
     tracker_.reset();
     std::lock_guard<std::mutex> lock(resultMutex_);
     resultMap_.clear();
@@ -406,17 +459,45 @@ FrameOutput MtgVisionEngine::processYuvFrame(
     int64_t now = nowMs();
     auto& tracks = tracker_.update(dets, now);
 
-    // Sync Lane 2 results back into tracks
+    // Sync Lane 2 results back into tracks + detect card swaps in the same screen position via 8x8 luma MAD
     {
         std::lock_guard<std::mutex> lock(resultMutex_);
         for (auto& t : tracks) {
+            bool triggeredSwap = false;
+            if (t.framesSinceSeen == 0) {
+                std::array<uint8_t, 64> curSig{};
+                sampleTrackLuma8x8(yPlane, yRowStride, srcW, srcH, rotationDegrees, t.corners, curSig);
+                if (t.hasLumaSig && t.status != TrackStatus::kScanning) {
+                    const float mad = lumaMad(t.lumaSig, curSig);
+                    if (mad > kLumaChangeResetMad) {
+                        t.lumaChangeStreak++;
+                        if (t.lumaChangeStreak >= kLumaChangeStreakNeeded) {
+                            LOGI("TRK SWAP trk=%u mad=%.1f -> silent re-ID", t.trackId, mad);
+                            // Keep existing cardId/pill visible until Lane 2 resolves (ZERO flicker!)
+                            t.lumaChangeStreak = 0;
+                            t.reIdAttempts = 0;
+                            t.lastReIdMs = 0;
+                            t.needsIdentification = true;
+                            t.lumaSig = curSig;
+                            triggeredSwap = true;
+                        }
+                    } else {
+                        t.lumaChangeStreak = 0;
+                    }
+                } else if (!t.hasLumaSig) {
+                    t.lumaSig = curSig;
+                    t.hasLumaSig = true;
+                    t.lumaChangeStreak = 0;
+                }
+            }
+
             auto it = resultMap_.find(t.trackId);
             if (it != resultMap_.end()) {
                 t.cardId = it->second.cardId;
                 t.faceIndex = it->second.faceIndex;
                 t.cosineSim = it->second.cosineSim;
                 t.status = it->second.status;
-                if (t.status == TrackStatus::kLocked) {
+                if (t.status == TrackStatus::kLocked && !triggeredSwap) {
                     t.needsIdentification = false;
                 }
             }
@@ -443,6 +524,10 @@ FrameOutput MtgVisionEngine::processYuvFrame(
         }
         job.trackId = t.trackId;
         job.enqueuedMs = now;
+        if (t.framesSinceSeen == 0) {
+            sampleTrackLuma8x8(yPlane, yRowStride, srcW, srcH, rotationDegrees, t.corners, t.lumaSig);
+            t.hasLumaSig = true;
+        }
         {
             std::lock_guard<std::mutex> lock(jobMutex_);
             jobQueue_.push_back(std::move(job));

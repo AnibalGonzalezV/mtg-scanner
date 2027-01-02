@@ -34,6 +34,9 @@ struct TrackState {
     uint32_t cardId = 0;
     uint8_t faceIndex = 0;
     float cosineSim = 0.0f;
+    bool hasLumaSig = false;
+    int lumaChangeStreak = 0;
+    std::array<uint8_t, 64> lumaSig{}; // 8x8 smoothed luminance fingerprint to detect card swap
 };
 
 /**
